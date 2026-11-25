@@ -1,0 +1,10 @@
+{
+  "checkpoint": {
+    "path": "models/irsaformer/irsaformer_panoptic_large_rgbd/irsaformer_panoptic_large_rgbd.pth",
+    "sha256": "1eb7b2711c34a4f36ea439e7126a8011996282ed830da01151ec2f023c61e618"
+  },
+  "backbone": {
+    "path": "cache/huggingface/hub/models--timm--vit_large_patch16_dinov3_qkvb.lvd1689m/snapshots/3653d393df9fd16a9c1bae8a6c5a514f683b70ce/model.safetensors",
+    "sha256": "56df97c299afea2ffa1eb90f866e8a290f452e227e732fef32a9eb9e8b52027f"
+  }
+}

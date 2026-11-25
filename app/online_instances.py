@@ -1,0 +1,508 @@
+"""Sparse GPU instance evidence, stable IDs and conservative lost-object recovery.
+
+Geometry owns visibility/clearing. A missing detection is never free-space
+evidence. Only small per-object descriptors and sampled surfaces leave the GPU;
+the full candidate map is copied to CPU only for explicit export/checkpoint.
+"""
+import argparse
+import json
+import math
+
+import numpy as np
+import torch
+
+
+def _unit(value):
+    value = np.asarray(value, np.float32)
+    if value.ndim != 1 or not len(value) or not np.isfinite(value).all():
+        raise ValueError('Appearance descriptor must be a finite nonempty vector')
+    length = float(np.linalg.norm(value))
+    return value / length if length > 1e-8 else None
+
+
+def _shape_match(source, target, threshold):
+    """Bounded rigid ICP with centroid initialization; returns symmetric support.
+
+    ponytail: at most128 points/object, NumPy SVD avoids adding an ICP dependency.
+    Large rotations or radically different partial views may remain unassociated.
+    """
+    a, b = np.asarray(source, np.float64), np.asarray(target, np.float64)
+    if min(len(a), len(b)) < 12:
+        return math.inf, 0.
+    moved = a-a.mean(0)+b.mean(0)
+    for _ in range(8):
+        distance = ((moved[:, None]-b[None])**2).sum(2)
+        matched = b[distance.argmin(1)]
+        ca, cb = moved.mean(0), matched.mean(0)
+        u, _, vt = np.linalg.svd((moved-ca).T @ (matched-cb))
+        rotation = vt.T @ u.T
+        if np.linalg.det(rotation) < 0:
+            vt[-1] *= -1; rotation = vt.T @ u.T
+        moved = (moved-ca) @ rotation.T+cb
+    distance = np.sqrt(((moved[:, None]-b[None])**2).sum(2))
+    left, right = distance.min(1), distance.min(0)
+    # Both directions prevent a tiny partial patch from matching any large item.
+    support = min(float((left <= threshold).mean()), float((right <= threshold).mean()))
+    rmse = float(np.sqrt(np.mean(np.concatenate((left, right))**2)))
+    return rmse, support
+
+
+class OnlineInstances:
+    def __init__(self, semantic_state, config=None, *, measured_shape=False):
+        self.semantic_state, self.device = semantic_state, semantic_state.device
+        self.measured_shape = bool(measured_shape)
+        self.config = dict(min_voxels=12, confirm_observations=3,
+            reid_confirm_observations=2,
+            direct_min_probability=.15, direct_margin=.08,
+            appearance_veto=.35, reid_similarity=.90, reid_margin=.06,
+            shape_threshold_m=.075, shape_min_support=.8, max_shape_points=128,
+            max_reid_candidates=8, evidence_rescale_at=4096.)
+        self.config.update(config or {})
+        if set(self.config) != {'min_voxels', 'confirm_observations', 'reid_confirm_observations', 'direct_min_probability',
+                'direct_margin', 'appearance_veto', 'reid_similarity', 'reid_margin',
+                'shape_threshold_m', 'shape_min_support', 'max_shape_points',
+                'max_reid_candidates', 'evidence_rescale_at'}:
+            raise ValueError('Unknown instance configuration')
+        if any(not math.isfinite(float(x)) or x <= 0 for x in self.config.values()):
+            raise ValueError('Instance parameters must be finite and positive')
+        for name in ['min_voxels', 'confirm_observations', 'reid_confirm_observations', 'max_shape_points', 'max_reid_candidates']:
+            if isinstance(self.config[name], bool) or int(self.config[name]) != self.config[name]:
+                raise ValueError('Instance count parameters must be integers: '+name)
+        self.candidate_ids = torch.zeros((0, 3), dtype=torch.int64, device=self.device)
+        self.candidate_counts = torch.zeros((0, 3), dtype=torch.float32, device=self.device)
+        self.other_count = torch.zeros(0, dtype=torch.float32, device=self.device)
+        self.objects, self.next_id = {}, 1
+        self._step, self.pending_reidentifications = 0, {}
+        self._support = torch.zeros(16, dtype=torch.int64, device=self.device)
+        self._last_timestamp_ns, self._last_frame_id = None, None
+        self._grow()
+
+    def _grow(self):
+        required = self.semantic_state.capacity_blocks*512
+        if required <= len(self.other_count): return
+        for name, dtype, width in [('candidate_ids', torch.int64, 3),
+                                   ('candidate_counts', torch.float32, 3),
+                                   ('other_count', torch.float32, 1)]:
+            old = getattr(self, name)
+            value = torch.zeros((required, width) if width > 1 else (required,),
+                                dtype=dtype, device=self.device)
+            value[:len(old)] = old; setattr(self, name, value)
+
+    def _grow_objects(self, identifier):
+        if identifier < len(self._support): return
+        value = torch.zeros(max(identifier+1, len(self._support)*2), dtype=torch.int64, device=self.device)
+        value[:len(self._support)] = self._support; self._support = value
+
+    def _support_delta(self, before, after):
+        old = before[before > 0]; new = after[after > 0]
+        if len(old): self._support[:int(old.max())+1] -= torch.bincount(old, minlength=int(old.max())+1)
+        if len(new): self._support[:int(new.max())+1] += torch.bincount(new, minlength=int(new.max())+1)
+
+    def _clear(self, keys):
+        ids, known = self.semantic_state.addresses(keys)
+        ids = ids[known]
+        previous = self.candidate_ids[ids].clone()
+        self._support_delta(previous, previous[:0])
+        self.candidate_ids[ids] = 0; self.candidate_counts[ids] = 0; self.other_count[ids] = 0
+        return previous[previous > 0].unique().cpu().tolist()
+
+    def _write(self, slots, global_ids):
+        before = self.candidate_ids[slots].clone()
+        labels, counts, other = before.clone(), self.candidate_counts[slots].clone(), self.other_count[slots].clone()
+        same = labels == global_ids[:, None]
+        existing = same.any(1)
+        empty = labels == 0
+        column = torch.where(existing, same.long().argmax(1),
+                             torch.where(empty.any(1), empty.long().argmax(1), counts.argmin(1)))
+        row = torch.arange(len(slots), device=self.device)
+        replace = ~existing & ~empty.any(1)
+        other[replace] += counts[row[replace], column[replace]]
+        counts[row[~existing], column[~existing]] = 0
+        labels[row, column] = global_ids
+        counts[row, column] += 1
+        rescale = counts.sum(1)+other > self.config['evidence_rescale_at']
+        counts[rescale] *= .5; other[rescale] *= .5
+        self.candidate_ids[slots], self.candidate_counts[slots], self.other_count[slots] = labels, counts, other
+        self._support_delta(before, labels)
+        return rescale
+
+    def _sample(self, points):
+        unique = torch.unique(torch.round(points*1000).to(torch.int64), dim=0).float()/1000
+        limit = int(self.config['max_shape_points'])
+        if len(unique) > limit:
+            unique = unique[torch.linspace(0, len(unique)-1, limit, device=self.device).long()]
+        return unique.cpu().numpy()
+
+    def _measured_points(self, frame, mask, local_id, depth, reliable, K, pose):
+        # Identity uses actual current observations, not the map's first small fragment.
+        import torch.nn.functional as F
+        interior = F.avg_pool2d((mask == local_id).float()[None, None], 3, 1, 1)[0, 0] > .999
+        pixels = torch.nonzero(interior & reliable, as_tuple=False)
+        limit = int(self.config['max_shape_points'])*4
+        if len(pixels) > limit:
+            pixels = pixels[torch.linspace(0, len(pixels)-1, limit, device=self.device).long()]
+        y, x = pixels[:, 0], pixels[:, 1]
+        z = depth[y, x]
+        points = torch.stack(((x+.5-K[0, 2])/K[0, 0]*z,
+                              (y+.5-K[1, 2])/K[1, 1]*z, z), 1)
+        return self._sample(points @ pose[:3, :3].T+pose[:3, 3])
+
+    def _old_location_free(self, frame, points):
+        """Candidate retrieval only; destructive clear still comes from geometry."""
+        if not len(points): return False
+        camera = (np.asarray(points)-frame.T_map_camera[:3, 3]) @ frame.T_map_camera[:3, :3]
+        z = camera[:, 2]
+        uv = camera[:, :2]/np.maximum(z[:, None], 1e-6)*np.diag(frame.K)[:2]+frame.K[:2, 2]
+        xy = np.floor(uv).astype(np.int64); h, w = frame.depth_m.shape
+        inside = (z > 0) & (xy[:, 0] >= 0) & (xy[:, 0] < w) & (xy[:, 1] >= 0) & (xy[:, 1] < h)
+        if int(inside.sum()) < self.config['min_voxels']: return False
+        x, y, z = xy[inside, 0], xy[inside, 1], z[inside]
+        depth = frame.depth_m[y, x]
+        valid = np.isfinite(depth) & (depth > 0)
+        return bool(valid.mean() >= .8 and ((depth-z > .10+.001*z*z) & valid).mean() >= .8)
+
+    def _recover(self, frame, points, descriptor, unavailable):
+        if descriptor is None: return 0, 'new_no_identity_descriptor'
+        candidates = []
+        for identifier, obj in self.objects.items():
+            if identifier in unavailable or not obj['descriptor']: continue
+            old = np.asarray(obj['descriptor'], np.float32)
+            if old.shape != descriptor.shape: raise ValueError('Appearance descriptor dimension changed')
+            similarity = float(old @ descriptor)
+            if similarity < self.config['reid_similarity']: continue
+            if obj['status'] != 'missing' and not self._old_location_free(frame, obj['points_world']): continue
+            candidates.append((similarity, identifier))
+        candidates.sort(reverse=True)
+        verified = []
+        for similarity, identifier in candidates[:int(self.config['max_reid_candidates'])]:
+            error, support = _shape_match(points, self.objects[identifier]['points_world'],
+                                          self.config['shape_threshold_m'])
+            if error <= self.config['shape_threshold_m'] and support >= self.config['shape_min_support']:
+                verified.append((similarity, identifier))
+        if not verified: return 0, 'new_no_reidentification_match'
+        if len(verified) > 1 and verified[0][0]-verified[1][0] < self.config['reid_margin']:
+            return -1, 'ambiguous_reidentification'
+        return verified[0][1], 'appearance_and_shape_reidentified'
+
+    def _confirm_reidentification(self, identifier, points, descriptor):
+        previous = self.pending_reidentifications.get(identifier)
+        count = 1
+        center = np.asarray(points).mean(0)
+        if (previous and previous['step'] == self._step-1
+                and float(np.asarray(previous['descriptor']) @ descriptor) >= self.config['reid_similarity']
+                and float(np.linalg.norm(center-np.asarray(previous['center']))) <= .25):
+            count = previous['count']+1
+        self.pending_reidentifications[identifier] = dict(step=self._step, count=count,
+            descriptor=descriptor.tolist(), center=center.tolist())
+        if count < self.config['reid_confirm_observations']: return False
+        del self.pending_reidentifications[identifier]
+        return True
+
+    @torch.no_grad()
+    def update(self, frame, frame_instances, segments, projection, descriptors=None, audit=False):
+        if (self._last_timestamp_ns is not None and frame.timestamp_ns <= self._last_timestamp_ns
+                or frame.frame_id == self._last_frame_id):
+            raise ValueError('Instance frames require increasing timestamps and distinct IDs')
+        mask = torch.as_tensor(frame_instances, device=self.device)
+        if mask.shape != frame.depth_m.shape or mask.dtype not in (torch.uint16, torch.int32, torch.int64):
+            raise ValueError('Frame instances must be an aligned integer HxW map')
+        mask = mask.long()
+        if (mask < 0).any(): raise ValueError('Negative frame instance ID')
+        records = {int(s['frame_instance_id']): s for s in segments if s.get('is_thing', True) and int(s['frame_instance_id']) > 0}
+        if len(records) != len([s for s in segments if s.get('is_thing', True) and int(s['frame_instance_id']) > 0]):
+            raise ValueError('Duplicate frame instance metadata')
+        present = set(mask.unique().cpu().tolist())-{0}
+        if not present.issubset(records): raise ValueError('Instance pixels missing segment metadata')
+        descriptors = {int(k): _unit(v) for k, v in (descriptors or {}).items()}
+        dimensions = {len(v) for v in descriptors.values() if v is not None}
+        dimensions.update(len(o['descriptor']) for o in self.objects.values() if o['descriptor'])
+        if len(dimensions) > 1: raise ValueError('Appearance descriptor dimension changed')
+        keys = torch.as_tensor(projection['voxel_indices'], device=self.device)
+        anchors = torch.as_tensor(projection['surface_anchor_world'], device=self.device)
+        cleared = torch.as_tensor(projection['cleared_voxel_indices'], device=self.device)
+        resets = torch.as_tensor(projection['reset_voxel_indices'], device=self.device)
+        if (keys.dtype != torch.int64 or keys.ndim != 2 or keys.shape[1:] != (3,)
+                or anchors.shape != keys.shape or anchors.dtype != torch.float32 or not torch.isfinite(anchors).all()
+                or len(keys) != len(torch.unique(keys, dim=0))):
+            raise ValueError('Expected unique voxel keys and matching finite FP32 anchors')
+        slots, exists = self.semantic_state.addresses(keys)
+        if not exists.all(): raise ValueError('Instance projection must refer to allocated semantic blocks')
+        self._step += 1
+        self._grow()
+        changed = torch.unique(torch.cat((cleared, resets)), dim=0)
+        changed_objects = self._clear(changed)
+        for identifier in changed_objects:
+            if int(self._support[identifier]) == 0:
+                self.objects[identifier]['status'] = 'missing'
+                self.objects[identifier]['missing_since_ns'] = int(frame.timestamp_ns)
+        for obj in self.objects.values():
+            if obj['status'] in ('active', 'tentative'): obj['status'] = 'unobserved'
+
+        pose = torch.tensor(frame.T_map_camera, device=self.device)
+        K = torch.tensor(frame.K, device=self.device)
+        depth, shape_reliable = None, None
+        if self.measured_shape:
+            import torch.nn.functional as F
+            depth = torch.tensor(frame.depth_m, device=self.device)
+            good = torch.isfinite(depth) & (depth > 0) & (depth <= 7.)
+            lo = -F.max_pool2d(-torch.where(good, depth, torch.inf)[None, None], 3, 1, 1)[0, 0]
+            hi = F.max_pool2d(torch.where(good, depth, -torch.inf)[None, None], 3, 1, 1)[0, 0]
+            shape_reliable = (F.avg_pool2d(good.float()[None, None], 3, 1, 1)[0, 0] > .999) & (hi-lo <= .05)
+            shape_reliable &= torch.tensor(frame.rgb_valid, device=self.device)
+            shape_reliable[[0, -1], :] = False; shape_reliable[:, [0, -1]] = False
+        camera = (anchors-pose[:3, 3]) @ pose[:3, :3]
+        uv = camera[:, :2]/camera[:, 2:].clamp_min(1e-6)*K.diag()[:2]+K[:2, 2]
+        xy = torch.floor(uv).long(); h, w = mask.shape
+        inside = ((camera[:, 2] > 0) & (xy[:, 0] >= 0) & (xy[:, 0] < w) & (xy[:, 1] >= 0) & (xy[:, 1] < h))
+        local_ids = torch.zeros(len(keys), dtype=torch.int64, device=self.device)
+        local_ids[inside] = mask[xy[inside, 1], xy[inside, 0]].long()
+        observations, pending = [], []
+        for local_id in sorted(present):
+            selected = torch.nonzero(local_ids == local_id, as_tuple=True)[0]
+            points = (self._measured_points(frame, mask, local_id, depth, shape_reliable, K, pose)
+                if self.measured_shape else self._sample(anchors[selected]))
+            if min(len(selected), len(points)) < self.config['min_voxels']:
+                pending.append(dict(local_id=local_id, global_id=0,
+                    reason='insufficient_supported_surface', geometry_probability=0., confirmed=False))
+                continue
+            labels, counts = self.candidate_ids[slots[selected]], self.candidate_counts[slots[selected]]
+            total = counts.sum(1)+self.other_count[slots[selected]]
+            score = torch.zeros(self.next_id, device=self.device)
+            if labels.numel():
+                score.scatter_add_(0, labels.reshape(-1), (counts/total[:, None].clamp_min(1)).reshape(-1))
+            score[0] = 0; score /= len(selected)
+            top = torch.topk(score, min(2, len(score)))
+            best = int(top.indices[0]) if len(score) > 1 else 0
+            first = float(top.values[0]); second = float(top.values[1]) if len(top.values) > 1 else 0.
+            descriptor = descriptors.get(local_id)
+            reason = 'new_unmapped_surface'
+            if first >= self.config['direct_min_probability']:
+                if first-second < self.config['direct_margin']:
+                    best, reason = -1, 'ambiguous_geometry'
+                elif self.objects[best]['status'] == 'missing':
+                    best, reason = 0, 'previous_identity_missing'
+                else:
+                    old = np.asarray(self.objects[best]['descriptor'], np.float32)
+                    if descriptor is not None and old.size and old.shape != descriptor.shape:
+                        raise ValueError('Appearance descriptor dimension changed')
+                    if descriptor is not None and old.size and float(old @ descriptor) < self.config['appearance_veto']:
+                        best, reason = -1, 'appearance_conflict_on_occupied_surface'
+                    else: reason = 'voxel_probability_association'
+            elif first > 0:
+                best, reason = -1, 'weak_geometry_evidence'
+            else: best = 0
+            observations.append(dict(local_id=local_id, selected=selected, points=points,
+                descriptor=descriptor, global_id=best, reason=reason, score=first))
+
+        associations, used, created, recovered = pending, set(), [], []
+        written_keys, written_ids, rescaled_keys = [], [], []
+        # Strongest observation claims an old ID first; a second mask is kept pending.
+        for item in sorted(observations, key=lambda x: (-x['score'], x['local_id'])):
+            identifier, reason = item['global_id'], item['reason']
+            if identifier in used:
+                identifier, reason = -1, 'same_frame_identity_conflict'
+            if identifier == 0:
+                identifier, reason = self._recover(frame, item['points'], item['descriptor'], used)
+            if identifier > 0 and reason == 'appearance_and_shape_reidentified':
+                used.add(identifier)
+                if not self._confirm_reidentification(identifier, item['points'], item['descriptor']):
+                    identifier, reason = -1, 'pending_reidentification_confirmation'
+            if identifier == 0:
+                identifier = self.next_id; self.next_id += 1; self._grow_objects(identifier)
+                self.objects[identifier] = dict(global_id=identifier, status='tentative',
+                    first_seen_ns=int(frame.timestamp_ns), last_seen_ns=int(frame.timestamp_ns),
+                    observations=0, confirmation_streak=0, last_observed_step=-1, confirmed=False,
+                    class_counts={}, descriptor=[], points_world=[], missing_since_ns=None)
+                created.append(identifier)
+            if identifier > 0:
+                if reason == 'appearance_and_shape_reidentified': recovered.append(identifier)
+                used.add(identifier)
+                obj = self.objects[identifier]
+                obj['observations'] += 1; obj['last_seen_ns'] = int(frame.timestamp_ns)
+                obj['confirmation_streak'] = (obj['confirmation_streak']+1
+                    if obj['last_observed_step'] == self._step-1 else 1)
+                obj['last_observed_step'] = self._step
+                obj['confirmed'] = obj['confirmed'] or obj['confirmation_streak'] >= self.config['confirm_observations']
+                obj['status'] = 'active' if obj['confirmed'] else 'tentative'
+                obj['missing_since_ns'] = None
+                class_id = str(int(records[item['local_id']].get('dataset_label', 0)))
+                obj['class_counts'][class_id] = obj['class_counts'].get(class_id, 0)+1
+                if item['descriptor'] is not None:
+                    old = np.asarray(obj['descriptor'], np.float32)
+                    mixed = item['descriptor'] if not old.size else .9*old+.1*item['descriptor']
+                    obj['descriptor'] = _unit(mixed).tolist()
+                obj['points_world'] = item['points'].tolist()
+                chosen = item['selected']; ids = torch.full((len(chosen),), identifier, dtype=torch.int64, device=self.device)
+                rescaled = self._write(slots[chosen], ids)
+                written_keys.append(keys[chosen]); written_ids.append(ids); rescaled_keys.append(keys[chosen][rescaled])
+            associations.append(dict(local_id=item['local_id'], global_id=max(identifier, 0),
+                confirmed=bool(identifier > 0 and self.objects[identifier]['confirmed']),
+                reason=reason, geometry_probability=item['score']))
+        # Bound proposal memory by objects, retaining only the immediately preceding attempt.
+        self.pending_reidentifications = {k: v for k, v in self.pending_reidentifications.items()
+                                          if v['step'] == self._step}
+        self._last_timestamp_ns, self._last_frame_id = int(frame.timestamp_ns), frame.frame_id
+        result = dict(associations=sorted(associations, key=lambda x: x['local_id']), created_ids=created,
+            reidentified_ids=recovered, cleared_voxels=len(changed), objects=len(self.objects), next_id=self.next_id,
+            active_objects=sum(o['status'] == 'active' for o in self.objects.values()),
+            missing_objects=sum(o['status'] == 'missing' for o in self.objects.values()),
+            pending_observations=sum(a['global_id'] == 0 for a in associations),
+            updated_voxels=sum(len(x) for x in written_keys))
+        if audit:
+            assigned = torch.cat(written_keys) if written_keys else keys[:0]
+            ids = torch.cat(written_ids) if written_ids else torch.empty(0, dtype=torch.int64, device=self.device)
+            result['audit'] = dict(assigned_voxel_indices=assigned.clone(), assigned_global_ids=ids.clone(),
+                assigned_weights=torch.ones(len(ids), device=self.device), cleared_voxel_indices=cleared.clone(),
+                reset_voxel_indices=resets.clone(), renormalized_voxel_indices=(torch.cat(rescaled_keys)
+                    if rescaled_keys else keys[:0]).clone())
+        return result
+
+    def _voxel_keys(self, ids):
+        return self.semantic_state._gpu_block_keys[ids//512]*8+self.semantic_state._local[ids % 512]
+
+    @torch.no_grad()
+    def export(self):
+        self._grow()
+        used = len(self.semantic_state.block_keys)*512
+        rows = torch.nonzero(self.candidate_ids[:used].any(1), as_tuple=True)[0]
+        counts, labels, other = self.candidate_counts[rows], self.candidate_ids[rows], self.other_count[rows]
+        weight, column = counts.max(1)
+        winners = labels.gather(1, column[:, None])[:, 0]
+        winners = torch.where(weight > other, winners, 0)
+        stable = torch.zeros(self.next_id, dtype=torch.bool, device=self.device)
+        stable[[k for k, obj in self.objects.items() if obj['confirmed'] and obj['status'] != 'missing']] = True
+        values = dict(voxel_indices=self._voxel_keys(rows), candidate_ids=labels,
+            candidate_counts=counts, other_count=other, candidate_instance_id=winners,
+            instance_id=torch.where(stable[winners], winners, 0),
+            probability=weight/(counts.sum(1)+other).clamp_min(1))
+        output = {k: v.cpu().numpy().copy() for k, v in values.items()}
+        order = np.lexsort(output['voxel_indices'].T[::-1])
+        output = {k: v[order] for k, v in output.items()}
+        output.update(catalog_json=np.asarray(json.dumps(self.objects, sort_keys=True)),
+                      next_id=np.int64(self.next_id))
+        return output
+
+    @torch.no_grad()
+    def checkpoint(self):
+        self._grow(); used = len(self.semantic_state.block_keys)*512
+        result = dict(block_indices=np.asarray(self.semantic_state.block_keys, np.int64).reshape(-1, 3),
+            candidate_ids=self.candidate_ids[:used].cpu().numpy().copy(),
+            candidate_counts=self.candidate_counts[:used].cpu().numpy().copy(),
+            other_count=self.other_count[:used].cpu().numpy().copy(),
+            catalog_json=np.asarray(json.dumps(self.objects, sort_keys=True)), next_id=np.int64(self.next_id),
+            config_json=np.asarray(json.dumps(self.config, sort_keys=True)),
+            step=np.int64(self._step), pending_reidentifications_json=np.asarray(json.dumps(self.pending_reidentifications)),
+            last_timestamp_ns=np.int64(-1 if self._last_timestamp_ns is None else self._last_timestamp_ns),
+            last_frame_id=np.asarray(self._last_frame_id or ''))
+        if self.measured_shape: result['measured_shape'] = np.bool_(True)
+        return result
+
+    @classmethod
+    @torch.no_grad()
+    def from_checkpoint(cls, data, semantic_state):
+        blocks = np.asarray(data['block_indices'])
+        np.testing.assert_array_equal(blocks, np.asarray(semantic_state.block_keys).reshape(-1, 3))
+        result = cls(semantic_state, json.loads(str(np.asarray(data['config_json']).item())),
+            measured_shape=bool(np.asarray(data['measured_shape']).item()) if 'measured_shape' in data else False)
+        result.next_id = int(np.asarray(data['next_id']).item()); result._grow_objects(result.next_id)
+        if result.next_id < 1: raise ValueError('Invalid next instance ID')
+        result.objects = {int(k): v for k, v in json.loads(str(np.asarray(data['catalog_json']).item())).items()}
+        result._step = int(np.asarray(data['step']).item())
+        result.pending_reidentifications = {int(k): v for k, v in json.loads(
+            str(np.asarray(data['pending_reidentifications_json']).item())).items()}
+        used = len(blocks)*512
+        for name, dtype, shape in [('candidate_ids', np.int64, (used, 3)),
+                                   ('candidate_counts', np.float32, (used, 3)), ('other_count', np.float32, (used,))]:
+            value = np.asarray(data[name])
+            if value.dtype != dtype or value.shape != shape or not np.isfinite(value).all() or (value < 0).any():
+                raise ValueError('Invalid instance checkpoint: '+name)
+            getattr(result, name)[:used] = torch.as_tensor(value, device=result.device)
+        labels = result.candidate_ids[:used]
+        if labels.numel() and int(labels.max()) >= result.next_id: raise ValueError('Instance checkpoint has unknown ID')
+        if set(result.objects) != set(range(1, result.next_id)): raise ValueError('Instance ID history is not contiguous')
+        counts = result.candidate_counts[:used]
+        if ((labels == 0) != (counts == 0)).any(): raise ValueError('Candidate ID/count validity differs')
+        if any(((labels[:, a] == labels[:, b]) & (labels[:, a] > 0)).any()
+               for a, b in [(0, 1), (0, 2), (1, 2)]):
+            raise ValueError('Duplicate candidate ID in checkpoint voxel')
+        for identifier, obj in result.objects.items():
+            if obj['global_id'] != identifier or obj['status'] not in ('active', 'tentative', 'unobserved', 'missing'):
+                raise ValueError('Invalid instance object catalog')
+            points = np.asarray(obj['points_world'])
+            if points.ndim != 2 or points.shape[1:] != (3,) or not np.isfinite(points).all():
+                raise ValueError('Invalid instance surface sample')
+            if obj['descriptor']: _unit(obj['descriptor'])
+        result._support_delta(labels[:0], labels)
+        stamp = int(np.asarray(data['last_timestamp_ns']).item())
+        result._last_timestamp_ns = None if stamp < 0 else stamp
+        result._last_frame_id = str(np.asarray(data['last_frame_id']).item()) or None
+        return result
+
+
+def check(device='cpu'):
+    from types import SimpleNamespace
+    from online_semantic_state import OnlineSemanticState
+    state = OnlineSemanticState(device=device, initial_blocks=1)
+    mapping = OnlineInstances(state)
+    h, w = 20, 24
+    depth = np.full((h, w), 2., np.float32)
+    K = np.array([[30, 0, w/2], [0, 30, h/2], [0, 0, 1]], np.float32)
+    yy, xx = np.mgrid[5:15, 5:17]
+    points = np.stack(((xx+.5-K[0, 2])/30*2, (yy+.5-K[1, 2])/30*2, np.full_like(xx, 2)), -1).astype(np.float32).reshape(-1, 3)
+    keys = np.unique(np.floor(points/.05).astype(np.int64), axis=0)
+    anchors = (keys.astype(np.float32)+.5)*.05; anchors[:, 2] = 2
+    keys = torch.tensor(keys, device=device); anchors = torch.tensor(anchors, device=device)
+    state.addresses(keys, allocate=True)
+    empty = keys[:0]
+    trace = dict(voxel_indices=keys, surface_anchor_world=anchors,
+                 cleared_voxel_indices=empty, reset_voxel_indices=empty)
+    mask = np.zeros((h, w), np.int64); mask[4:16, 4:18] = 7
+    segment = [dict(frame_instance_id=7, dataset_label=5, is_thing=True)]
+    for tick in range(1, 5):
+        frame = SimpleNamespace(frame_id=str(tick), timestamp_ns=tick, depth_m=depth,
+                                K=K, T_map_camera=np.eye(4, dtype=np.float32))
+        row = mapping.update(frame, mask, segment, trace, {7: [1., 0.]}, audit=True)
+        assert row['associations'][0]['global_id'] == 1
+    # No detection and no free-space clear is unobserved, never missing.
+    frame.frame_id='hidden'; frame.timestamp_ns=5
+    hidden = mapping.update(frame, mask*0, [], {**trace, 'voxel_indices': empty, 'surface_anchor_world': anchors[:0]})
+    assert mapping.objects[1]['status'] == 'unobserved' and hidden['missing_objects'] == 0
+    snapshot = mapping.checkpoint(); restored = OnlineInstances.from_checkpoint(snapshot, state)
+    for name, value in mapping.export().items(): np.testing.assert_array_equal(restored.export()[name], value)
+    # Clear all physical support, retaining the identity record for later reID.
+    frame.frame_id='removed'; frame.timestamp_ns=6
+    mapping.update(frame, mask*0, [], {**trace, 'voxel_indices': empty,
+        'surface_anchor_world': anchors[:0], 'cleared_voxel_indices': keys})
+    assert mapping.objects[1]['status'] == 'missing' and len(mapping.export()['instance_id']) == 0
+    frame.frame_id='different'; frame.timestamp_ns=7
+    row = mapping.update(frame, mask, segment, trace, {7: [0., 1.]})
+    assert row['associations'][0]['global_id'] == 2 and mapping.next_id == 3
+    assert not mapping.export()['instance_id'].any()  # Candidate evidence is not stable publication.
+    frame.frame_id='remove_second'; frame.timestamp_ns=8
+    mapping.update(frame, mask*0, [], {**trace, 'voxel_indices': empty,
+        'surface_anchor_world': anchors[:0], 'cleared_voxel_indices': keys})
+    shifted_anchors = anchors+torch.tensor([.2, 0., 0.], device=device)
+    shifted_keys = torch.floor(shifted_anchors/.05).long()
+    state.addresses(shifted_keys, allocate=True)
+    shifted_trace = {**trace, 'voxel_indices': shifted_keys, 'surface_anchor_world': shifted_anchors}
+    frame.T_map_camera[0, 3] = .2
+    frame.frame_id='recover_first'; frame.timestamp_ns=9
+    row = mapping.update(frame, mask, segment, shifted_trace, {7: [1., 0.]})
+    assert row['associations'][0]['global_id'] == 0 and mapping.objects[1]['status'] == 'missing'
+    mapping = OnlineInstances.from_checkpoint(mapping.checkpoint(), state)
+    frame.frame_id='recover_confirmed'; frame.timestamp_ns=10
+    row = mapping.update(frame, mask, segment, shifted_trace, {7: [1., 0.]})
+    assert row['associations'][0]['global_id'] == 1 and row['reidentified_ids'] == [1]
+    assert (mapping.export()['instance_id'] == 1).all() and mapping.next_id == 3
+    return dict(passed=True, device=device, checks=['stable_ID', 'unseen_not_removed',
+        'checkpoint_exact', 'geometry_clears_support', 'replacement_gets_new_ID',
+        'tentative_not_published', 'moved_reidentification_two_frame_confirmation',
+        'pending_reidentification_survives_checkpoint'])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true'); parser.add_argument('--device', default='cpu')
+    args = parser.parse_args()
+    if not args.check: parser.error('Use --check')
+    print(json.dumps(check(args.device)))
