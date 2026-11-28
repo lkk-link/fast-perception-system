@@ -3,6 +3,9 @@ from dataclasses import dataclass
 import numpy as np
 
 
+WIRE_ARRAY_FIELDS = ("rgb", "depth_m", "rgb_valid", "K", "T_map_camera")
+
+
 def _matrix(value, shape, name):
     a = np.array(value, dtype=np.float32, copy=True, order="C")
     if a.shape != shape or not np.isfinite(a).all():
@@ -84,6 +87,10 @@ class RGBDFrame:
             value.setflags(write=False)
             object.__setattr__(self, name, value)
         object.__setattr__(self, "timestamp_ns", int(self.timestamp_ns))
+
+    def wire_arrays(self):
+        """Return the array fields of one frame, without copying image data."""
+        return {name: getattr(self, name) for name in WIRE_ARRAY_FIELDS}
 
     def nvblox_inputs(self):
         """Copy to official tensor layouts; RGB validity never masks geometric depth."""

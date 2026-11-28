@@ -1,0 +1,180 @@
+"""Build a map from complete RGB-D frame packets received over the local gateway."""
+import argparse
+import json
+from pathlib import Path
+import socket
+import threading
+import time
+import traceback
+
+import numpy as np
+import torch
+
+from online_irsa_direct import IRSADirect
+from online_mapping import OnlineMapping
+from online_instances import OnlineInstances
+from paced_stream import LatestSlot, arrays_digest, receive_frames, validate
+from ros2_wire import encode, send_packet
+from run_online_mapping import snapshot
+from stream_map_output import query_snapshot
+
+from project_paths import ROOT, online_adapter_path
+
+
+def surface_queries(frame, voxel_size):
+    # ponytail: small current-view surface queries reuse the tested output protocol;
+    # this is not a full-map broadcast or an accuracy evaluation domain.
+    v, u = np.mgrid[8:frame.depth_m.shape[0]:16, 8:frame.depth_m.shape[1]:16]
+    z = frame.depth_m[v, u]
+    valid = z > 0
+    z, u, v = z[valid], u[valid], v[valid]
+    p = np.column_stack(((u+.5-frame.K[0, 2])*z/frame.K[0, 0],
+                         (v+.5-frame.K[1, 2])*z/frame.K[1, 1], z))
+    p = p @ frame.T_map_camera[:3, :3].T + frame.T_map_camera[:3, 3]
+    return np.unique(np.floor(p/voxel_size).astype(np.int64), axis=0)
+
+
+def update(mapping, instances, worker, frame, refinement=None):
+    started = time.perf_counter()
+    if refinement is None:
+        probability, valid, inference = worker.predict(frame)
+    else:
+        frame = refinement.prepare_frame(frame)
+        probability, valid, inference = refinement.predict_frame(worker, frame)
+        refinement.before_mapping(mapping)
+    irsa_s = time.perf_counter()-started
+    stats = mapping.update(frame, probability, valid, instance_trace=True)
+    item = worker.instance_output
+    started = time.perf_counter()
+    projection = stats.pop('instance_projection')
+    instances.update(frame, item['frame_instance_id'], item['segments'],
+                     projection, descriptors=item['descriptors'])
+    if refinement is not None:
+        refinement.advance(frame, mapping, instances, projection)
+    torch.cuda.synchronize()
+    return stats, inference, irsa_s, time.perf_counter()-started
+
+
+def add_local_defaults(add_options):
+    parser = argparse.ArgumentParser(add_help=False)
+    add_options(parser)
+    return parser.parse_args([])
+
+
+def run(args):
+    output = args.run
+    mapping = OnlineMapping(cache_adapter_path=online_adapter_path(),
+                            local_adaptation=True)
+    instances = OnlineInstances(mapping.state, measured_shape=True)
+    refinement = None
+    worker, receiver, connection = None, None, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    slot, input_result, processed, stamps, rows = LatestSlot(), {}, [], [], []
+    if not args.skip_input_audit:
+        (output/'input_received').mkdir()
+    try:
+        connection.settimeout(180)
+        deadline = time.monotonic()+60
+        while not (output/'bridge.sock').exists():
+            if time.monotonic() > deadline: raise TimeoutError('ROS2 gateway socket unavailable')
+            time.sleep(.02)
+        connection.connect(str(output/'bridge.sock'))
+        worker = IRSADirect(output, (480, 640), instances=True)
+        if args.local_profile is not None:
+            from local_runtime import LocalRefinement
+            from refinement_options import add_options
+            defaults = vars(add_local_defaults(add_options))
+            chosen = json.loads(args.local_profile.read_text())
+            if not isinstance(chosen, dict) or not set(chosen) <= defaults.keys():
+                raise ValueError("Unknown key in local profile")
+            refinement = LocalRefinement(output, mapping.device, argparse.Namespace(**(defaults | chosen)))
+            refinement.start_pipeline(instances)
+        receiver = threading.Thread(target=receive_frames, args=(connection, slot, output, input_result))
+        receiver.start()
+        send_packet(connection, encode(dict(kind='ready', frames=args.frames), {}))
+        while True:
+            try: packet = slot.get()
+            except StopIteration: break
+            frame = validate(packet, processed[-1] if processed else -1, stamps[-1] if stamps else -1)
+            begin = time.perf_counter_ns()
+            values = frame.wire_arrays()
+            input_sha = arrays_digest(values)
+            # Audit copies do not feed the online mapping; the live frame came through DDS/socket.
+            if not args.skip_input_audit:
+                np.savez(output/'input_received'/f'{int(frame.frame_id):06d}.npz', **values,
+                         frame_id=frame.frame_id, timestamp_ns=np.int64(frame.timestamp_ns))
+            stats, inference, irsa_s, instance_s = update(mapping, instances, worker, frame, refinement)
+            committed = time.perf_counter_ns()
+            keys = surface_queries(frame, mapping.voxel_size)
+            if not len(keys): raise ValueError('Diagnostic camera has no valid depth surface')
+            arrays = query_snapshot(mapping, instances, torch.tensor(keys, device='cuda'))
+            if refinement is not None:
+                arrays = refinement.query(arrays)
+            published = time.perf_counter_ns()
+            version, index = len(processed)+1, packet['source_index']
+            meta = dict(kind='map', source_index=index, source_timestamp_ns=frame.timestamp_ns,
+                        map_version=version, scheduled_ns=packet['scheduled_ns'], published_ns=packet['published_ns'],
+                        output_published_ns=published)
+            if refinement is not None:
+                meta['refinement_revision'] = refinement.revision
+            send_packet(connection, encode(meta, arrays))
+            if refinement is not None and index < args.frames - 1:
+                refinement.submit(frame, mapping, instances)
+            rows.append(dict(source_index=index, source_timestamp_ns=frame.timestamp_ns,
+                             frame_arrays_sha256=input_sha, input_binding_sha256=inference['input_sha256'],
+                             map_arrays_sha256=arrays_digest(arrays), map_version=version,
+                             begin_ns=begin, committed_ns=committed,
+                             processing_ms=(committed-begin)/1e6, irsa_seconds=irsa_s,
+                             instance_seconds=instance_s, mapping_seconds=stats['total_mapping_seconds'],
+                             coarse_stages_seconds=stats['timing'],
+                             coarse_adaptation_seconds=stats.get('adaptation_seconds', 0.),
+                             query_voxels=len(keys), semantic_query_voxels=int(arrays['semantic_known'].sum())))
+            processed.append(index); stamps.append(frame.timestamp_ns)
+            print(json.dumps({'processed':version, 'source_index':index}), flush=True)
+        receiver.join(timeout=10)
+        assert not receiver.is_alive() and input_result.get('passed'), input_result
+        assert processed and processed[-1] == args.frames-1
+        send_packet(connection, encode(dict(kind='finish', last_source_index=processed[-1],
+                                           last_map_version=len(processed)), {}))
+        checkpoint = snapshot(mapping, output, processed[-1], final=True, instances=instances)
+        upstream = input_result['end']
+        received_ids = [json.loads(line)['source_index'] for line in (output/'worker_input.jsonl').read_text().splitlines()]
+        assert received_ids == upstream['delivered_source_indices']
+        assert sorted(processed+slot.replaced) == sorted(received_ids)
+        assert sorted(upstream['delivered_source_indices']+upstream['replaced_source_indices']) == sorted(upstream['received_source_indices'])
+        result = dict(passed=True, frames_expected=args.frames, processed_source_indices=processed,
+                      source_timestamps_ns=stamps, gateway=upstream,
+                      worker_replaced=slot.replaced, checkpoint=checkpoint, irsa=worker.metadata,
+                      output_scope='Current-view sampled surface voxel queries, not a whole-map broadcast.',
+                      input_scope='RGB-D, camera calibration and timestamped camera poses received as frame packets.')
+        (output/'processed.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows))
+        if refinement is not None:
+            (output/'local_refinement_events.json').write_text(json.dumps(refinement.events, indent=2))
+            result['local_refinement'] = {'revision': refinement.revision, 'attempts': refinement.attempts,
+                                          'fine_blocks_cleared': refinement.fine.cleared_blocks,
+                                          'recycled_feature_blocks': refinement.recycled_feature_blocks,
+                                          'frozen_startup_objects': refinement.frozen_startup_objects}
+        result['retained_rgbd_audit'] = not args.skip_input_audit
+        (output/'result.json').write_text(json.dumps(result, indent=2))
+    finally:
+        slot.close()
+        try: connection.shutdown(socket.SHUT_RDWR)
+        except OSError: pass
+        connection.close()
+        if receiver is not None: receiver.join(timeout=10)
+        if refinement is not None: refinement.close()
+        if worker is not None: worker.close()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--run', type=Path, required=True)
+    parser.add_argument('--frames', type=int, required=True)
+    parser.add_argument('--local-profile', type=Path)
+    parser.add_argument('--skip-input-audit', action='store_true')
+    args = parser.parse_args()
+    if not args.run.resolve().is_relative_to(ROOT/'runs') or not args.run.is_dir() or args.frames < 1:
+        parser.error('Use a fresh personal run and a positive frame count')
+    try: run(args)
+    except BaseException:
+        (args.run/'worker.failure.txt').write_text(traceback.format_exc())
+        raise

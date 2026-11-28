@@ -4,8 +4,11 @@ import json
 from pathlib import Path
 import threading
 import time
+import traceback
 
 import numpy as np
+from rgbd_frame import RGBDFrame
+from ros2_wire import decode, recv_packet
 
 
 class LatestSlot:
@@ -54,6 +57,31 @@ def validate(packet, previous_index=-1, previous_stamp=-1):
     if int(frame.frame_id) != index or index <= previous_index or frame.timestamp_ns <= previous_stamp:
         raise ValueError('out_of_order_or_unbound_frame')
     return frame
+
+
+def receive_frames(connection, slot, output, result):
+    """Read complete frame packets for both live sources and ROS 2 replays."""
+    rows = []
+    try:
+        while True:
+            raw = recv_packet(connection)
+            received = time.perf_counter_ns()
+            meta, arrays = decode(raw)
+            if meta['kind'] == 'end':
+                result['end'] = meta
+                break
+            if meta['kind'] != 'frame':
+                raise ValueError('Unexpected gateway packet')
+            frame = RGBDFrame(str(meta['source_index']), meta['source_timestamp_ns'], **arrays)
+            slot.put(dict(meta, frame=frame, worker_received_ns=received))
+            rows.append(dict(source_index=meta['source_index'], source_timestamp_ns=frame.timestamp_ns,
+                             received_ns=received, queued_ns=time.perf_counter_ns(), packet_bytes=len(raw)))
+        result['passed'] = True
+    except BaseException:
+        result.update(passed=False, error=traceback.format_exc())
+    finally:
+        slot.close(result.get('error'))
+        (output/'worker_input.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows))
 
 
 def send_frames(sequence, count, rate_hz, slot, output, start_ns, missing_pose=()):

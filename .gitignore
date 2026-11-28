@@ -31,3 +31,5 @@ __pycache__/
 *.zip
 build_manifest.json
 native_*/build_*/
+/refinement-assets/
+mapping.local.sh
