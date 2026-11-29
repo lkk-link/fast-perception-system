@@ -66,6 +66,25 @@ FRAMES=240 bash deploy/g1/run_workstation.sh walk /absolute/path/to/mapping.loca
 
 运行目录中，`source-result.json`、`reader.json` 和 `result.json` 记录组帧、订阅和处理结果。`reader.jsonl` 可查看在线地图包的 `refinement_revision`。只将**最后收到的局部三维精修包**持久化为 `last_received_map.npz`，其他局部包随流发布。最终 PLY、`tsdf.blox`、`occupancy.blox`、`fused_final.npz` 和 `instances_final.npz` 是原生地图快照。
 
+## 局部地图查看器
+
+在运行建图的工作站另开一个终端，载入与建图终端一致的 ROS 环境和站点配置。将下方路径换成建图启动时打印的 `Run directory`。
+
+```bash
+source /opt/ros/humble/setup.bash
+/usr/bin/python3 -B deploy/g1/map_viewer.py --run /absolute/path/to/run
+```
+
+在工作站浏览器打开终端打印的本机地址。默认端口为 8765，可以用 `--port` 修改。按住图形拖动可旋转，滚轮可缩放，点击「占据」「语义」或「实例」切换同一批体素的着色。界面显示收到的地图版本和精修版本。若一直等待地图，先确认两个终端加载了相同的 DDS 配置和 ROS 域，以及建图仍在发布。
+
+实时模式单独订阅生产地图包。图中是当前视野采样的 5 cm 体素，每次更新展示最新收到的地图包。服务只监听工作站的回环地址，默认用工作站桌面浏览器查看。
+
+建图正常结束后，也可以直接打开保存的末帧局部包。离线查看只需要 NumPy。
+
+```bash
+/usr/bin/python3 -B deploy/g1/map_viewer.py --snapshot /absolute/path/to/run/last_received_map.npz
+```
+
 ## 复验原始传感器回放
 
 已有同源归档时，让 `RAW_DIR` 指向含 `scans_and_imu.npz` 和 `rgbd_ros.npz` 的目录。夹具保留仿真内参与外参、原始同钟时间戳和逐点激光时间，回放时启动 FAST-LIO 重新计算里程计。目标结果目录应尚未创建。

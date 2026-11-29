@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>G1 局部地图</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f1f4ef;
+      --sheet: #fbfcf9;
+      --ink: #19312c;
+      --secondary: #476057;
+      --line: #c9d5cc;
+      --accent: #145e4c;
+      --accent-light: #e0eee6;
+      --canvas: #182824;
+      font: 16px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); }
+    [hidden] { display: none !important; }
+    ::selection { color: white; background: var(--accent); }
+    .shell { max-width: 1440px; margin: auto; padding: 24px clamp(16px, 4vw, 48px); }
+    header, .viewport-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    header { margin-bottom: 16px; min-height: 38px; }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1 { font-size: 1.5rem; font-weight: 740; }
+    h2 { font-size: .9rem; font-weight: 680; margin-bottom: 8px; }
+    .status { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--secondary); }
+    .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #8f7a50; }
+    .status[data-state="live"]::before { background: #288661; }
+    .status[data-state="offline"]::before { background: #5c7784; }
+    .status[data-state="error"]::before { background: #ae5047; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 234px; gap: 12px; align-items: start; }
+    .stage { position: relative; overflow: hidden; border-radius: 12px; background: var(--canvas); color: #dce7dc; }
+    canvas { display: block; width: 100%; height: clamp(380px, 70dvh, 820px); cursor: grab; touch-action: none; }
+    canvas.dragging { cursor: grabbing; }
+    canvas:focus-visible { outline: 2px solid #83dbc0; outline-offset: -4px; }
+    .empty {
+      position: absolute; inset: 0; display: grid; place-content: center; padding: 24px;
+      text-align: center; color: #dce7dc; pointer-events: none;
+    }
+    .empty strong { font-size: 1.08rem; }
+    .empty p { font-size: .85rem; margin-top: 5px; color: #b1c8bc; }
+    .viewport-tools { padding: 10px 0 2px; flex-wrap: wrap; color: var(--secondary); font-size: .82rem; }
+    aside { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); }
+    .panel { padding: 15px; }
+    .panel + .panel { border-top: 1px solid var(--line); }
+    .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+    button {
+      font: inherit; font-size: .86rem; min-height: 36px; padding: 5px 9px;
+      border: 1px solid var(--line); border-radius: 7px; background: var(--sheet); color: var(--ink); cursor: pointer;
+    }
+    button:hover { background: var(--accent-light); border-color: #a8c0b2; }
+    button[aria-pressed="true"], button:active { background: var(--accent); border-color: var(--accent); color: white; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button:disabled { color: #657870; background: #e9eee9; cursor: default; border-color: var(--line); }
+    .metrics { font-size: .86rem; display: grid; gap: 7px; }
+    .metrics div, .legend li { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+    dt, .legend .count { color: var(--secondary); }
+    dd, .legend .count { font-variant-numeric: tabular-nums; }
+    .legend { list-style: none; margin: 0; padding: 0; max-height: min(44dvh, 420px); overflow: auto; }
+    .legend li { justify-content: start; font-size: .82rem; padding: 4px 1px; min-width: 0; }
+    .legend .count { margin-left: auto; }
+    .swatch { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 2px; }
+    .muted { color: var(--secondary); font-size: .84rem; }
+    @media (max-width: 730px) {
+      .shell { padding-block: 16px; }
+      main { grid-template-columns: 1fr; }
+      main > section, aside { min-width: 0; }
+      canvas { height: clamp(260px, 52dvh, 550px); }
+      aside { display: grid; grid-template-columns: 1fr 1fr; }
+      .panel + .panel { border-top: 0; border-left: 1px solid var(--line); }
+      .panel:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+    }
+    @media (max-width: 370px) {
+      .panel { padding: 11px; }
+      button { padding-inline: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1>G1 局部地图</h1>
+      <div id="status" class="status" data-state="waiting" role="status">等待地图</div>
+    </header>
+    <main>
+      <section aria-label="地图视图">
+        <div class="stage">
+          <canvas id="map" tabindex="0" aria-label="三维采样体素视图。拖动或方向键旋转，滚轮或加减键缩放"></canvas>
+          <div id="empty" class="empty">
+            <strong id="empty-title">等待地图</strong>
+            <p id="empty-text">建图发布第一帧后会自动显示。</p>
+          </div>
+        </div>
+        <div class="viewport-tools">
+          <span>当前地图包的采样体素 · 拖动旋转，滚轮缩放</span>
+          <button id="reset" type="button" disabled>重置视角</button>
+        </div>
+      </section>
+      <aside aria-label="显示设置和地图信息">
+        <section class="panel">
+          <h2>着色</h2>
+          <div class="modes" role="group" aria-label="体素着色">
+            <button type="button" data-mode="occupancy" aria-pressed="true">占据</button>
+            <button type="button" data-mode="semantic" aria-pressed="false">语义</button>
+            <button type="button" data-mode="instance" aria-pressed="false">实例</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>地图包</h2>
+          <dl class="metrics">
+            <div><dt>源帧序号</dt><dd id="source-index">—</dd></div>
+            <div><dt>地图版本</dt><dd id="map-version">—</dd></div>
+            <div><dt>精修版本</dt><dd id="refinement-revision">—</dd></div>
+            <div><dt>采样体素</dt><dd id="voxel-count">—</dd></div>
+          </dl>
+        </section>
+        <section class="panel">
+          <h2>图例</h2>
+          <p id="legend-empty" class="muted">收到体素后显示。</p>
+          <ul id="legend" class="legend" aria-label="颜色及体素数量" hidden></ul>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script>
+    'use strict';
+    const element = id => document.getElementById(id);
+    const canvas = element('map');
+    const ctx = canvas.getContext('2d');
+    const reset = element('reset');
+    const status = element('status');
+    const modeButtons = document.querySelectorAll('[data-mode]');
+    const classNames = [
+      '墙', '地面', '柜子', '床', '椅子', '沙发', '桌子', '门', '窗', '书架',
+      '画框', '台面', '书桌', '窗帘', '冰箱', '浴帘', '马桶', '水槽', '浴缸', '其他家具',
+    ];
+    const classColors = [
+      '#9aa9ba', '#ba966f', '#c88050', '#ad88c3', '#78c8a0', '#dc8a94', '#dfa962',
+      '#84bdd7', '#91d9d6', '#b0c875', '#ec8bc2', '#9b9fe1', '#82b4a4', '#cfb7e2',
+      '#c4ce86', '#76b9e1', '#efd5b8', '#e2a7d6', '#afdee7', '#dc9170',
+    ];
+    const occupancyColors = ['#87958e', '#5eaf99', '#f2b768'];
+    const occupancyNames = ['未知', '空闲', '占据'];
+    const mapFields = {occupancy: 'occupancy_state', semantic: 'semantic_label', instance: 'instance_id'};
+    const neutral = '#87958e';
+    const view = {yaw: .62, pitch: .44, zoom: 1};
+    const MAX_PITCH = Math.PI / 2 - .03;
+    let mode = 'occupancy';
+    let current = null;
+    let points = [];
+    let radius = 1;
+    let lastNewMap = 0;
+    let pointer = null;
+    let pendingDraw = false;
+
+    function label(value) {
+      if (mode === 'occupancy') return occupancyNames[value];
+      if (mode === 'semantic') return value < 0 ? '语义未知' : classNames[value];
+      return value === 0 ? '未分配实例' : '实例 ' + value;
+    }
+
+    function color(value) {
+      if (mode === 'occupancy') return occupancyColors[value];
+      if (mode === 'semantic') return value < 0 ? neutral : classColors[value];
+      return value === 0 ? neutral : 'hsl(' + ((value * 137.508) % 360) + ' 63% 69%)';
+    }
+
+    function stageMessage(title, text) {
+      element('empty').hidden = !title;
+      element('empty-title').textContent = title;
+      element('empty-text').textContent = text;
+    }
+
+    function setStatus(state, value) {
+      status.dataset.state = state;
+      if (status.textContent !== value) status.textContent = value;
+    }
+
+    function makeLegend() {
+      const counts = new Map();
+      if (current) {
+        for (const value of current[mapFields[mode]]) counts.set(value, (counts.get(value) || 0) + 1);
+      }
+      const legend = element('legend');
+      legend.replaceChildren();
+      legend.hidden = !counts.size;
+      element('legend-empty').hidden = Boolean(counts.size);
+      for (const value of [...counts.keys()].sort((a, b) => a - b)) {
+        const row = document.createElement('li');
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.background = color(value);
+        const name = document.createElement('span');
+        name.textContent = label(value);
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = counts.get(value).toLocaleString();
+        row.append(swatch, name, count);
+        legend.append(row);
+      }
+    }
+
+    function draw() {
+      pendingDraw = false;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const physicalWidth = Math.max(1, Math.round(width * dpr));
+      const physicalHeight = Math.max(1, Math.round(height * dpr));
+      if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
+        canvas.width = physicalWidth;
+        canvas.height = physicalHeight;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      if (!points.length) return;
+
+      const sy = Math.sin(view.yaw), cy = Math.cos(view.yaw);
+      const sp = Math.sin(view.pitch), cp = Math.cos(view.pitch);
+      const scale = .46 * Math.min(width, height) / radius * view.zoom;
+      const half = Math.min(12, Math.max(1, current.voxel_size_m * scale / 2));
+      const values = current[mapFields[mode]];
+      const projected = points.map(([x, y, z], index) => {
+        const side = cy * x - sy * y;
+        const forward = sy * x + cy * y;
+        return {
+          x: width / 2 + side * scale,
+          y: height / 2 + (sp * forward - cp * z) * scale,
+          depth: cp * forward + sp * z,
+          value: values[index],
+        };
+      });
+      projected.sort((a, b) => a.depth - b.depth);
+      for (const p of projected) {
+        const dim = mode === 'semantic' ? p.value < 0 : p.value === 0;
+        ctx.globalAlpha = dim ? .48 : .88;
+        ctx.fillStyle = color(p.value);
+        const size = dim ? half * .72 : half;
+        ctx.fillRect(p.x - size, p.y - size, size * 2, size * 2);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1.5;
+      ctx.font = '12px system-ui';
+      const originX = 36, originY = height - 35;
+      const axes = [
+        ['X', cy, sp * sy, '#f4a98f'],
+        ['Y', -sy, sp * cy, '#8ae1b5'],
+        ['Z', 0, -cp, '#9dd4ed'],
+      ];
+      for (const [name, dx, dy, axisColor] of axes) {
+        const x = originX + dx * 22, y = originY + dy * 22;
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = axisColor;
+        ctx.stroke();
+        ctx.fillStyle = axisColor;
+        ctx.fillText(name, x + (dx < 0 ? -10 : 3), y + (dy < 0 ? -3 : 10));
+      }
+    }
+
+    function repaint() {
+      if (!pendingDraw) {
+        pendingDraw = true;
+        requestAnimationFrame(draw);
+      }
+    }
+
+    function orient(yaw, pitch) {
+      view.yaw += yaw;
+      view.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, view.pitch + pitch));
+      repaint();
+    }
+
+    function zoom(factor) {
+      view.zoom = Math.max(.2, Math.min(15, view.zoom * factor));
+      repaint();
+    }
+
+    function resetView() {
+      Object.assign(view, {yaw: .62, pitch: .44, zoom: 1});
+      repaint();
+    }
+
+    function validate(data) {
+      if (!data || !Number.isFinite(data.voxel_size_m) || data.voxel_size_m <= 0
+          || ['source_index', 'map_version'].some(name =>
+            !Number.isSafeInteger(data[name]) || data[name] < 0)
+          || (data.refinement_revision !== null
+            && (!Number.isSafeInteger(data.refinement_revision) || data.refinement_revision < 0))
+          || !Array.isArray(data.voxel_indices) || (data.offline !== undefined && typeof data.offline !== 'boolean')) {
+        throw new TypeError('无效地图包');
+      }
+      const count = data.voxel_indices.length;
+      for (const [field, min, max] of [['occupancy_state', 0, 2], ['semantic_label', -1, 19], ['instance_id', 0, Infinity]]) {
+        if (!Array.isArray(data[field]) || data[field].length !== count
+            || data[field].some(value => !Number.isSafeInteger(value) || value < min || value > max)) {
+          throw new TypeError('无效地图属性');
+        }
+      }
+      if (data.voxel_indices.some(key => !Array.isArray(key) || key.length !== 3 || !key.every(Number.isSafeInteger))) {
+        throw new TypeError('无效体素坐标');
+      }
+    }
+
+    function accept(data) {
+      validate(data);
+      const unchanged = current && data.source_index === current.source_index
+        && data.map_version === current.map_version && data.refinement_revision === current.refinement_revision
+        && Boolean(data.offline) === Boolean(current.offline);
+      if (unchanged) return;
+      current = data;
+      lastNewMap = performance.now();
+      const size = data.voxel_size_m;
+      const lower = [Infinity, Infinity, Infinity];
+      const upper = [-Infinity, -Infinity, -Infinity];
+      for (const key of data.voxel_indices) {
+        for (let a = 0; a < 3; a++) {
+          lower[a] = Math.min(lower[a], key[a]);
+          upper[a] = Math.max(upper[a], key[a]);
+        }
+      }
+      const center = lower.map((value, a) => (value + upper[a]) / 2);
+      points = data.voxel_indices.map(key => key.map((value, a) => (value - center[a]) * size));
+      radius = points.length ? Math.max(size, .5 * size * Math.hypot(...upper.map((value, a) => value - lower[a]))) : 1;
+      element('source-index').textContent = String(data.source_index);
+      element('map-version').textContent = String(data.map_version);
+      element('refinement-revision').textContent = data.refinement_revision === null ? '—' : String(data.refinement_revision);
+      element('voxel-count').textContent = points.length.toLocaleString();
+      reset.disabled = !points.length;
+      stageMessage(points.length ? '' : '本帧没有采样体素', '');
+      makeLegend();
+      repaint();
+    }
+
+    async function poll() {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3000);
+      try {
+        const response = await fetch('/api/map', {cache: 'no-store', signal: controller.signal});
+        if (response.status === 204) {
+          setStatus('waiting', current ? '等待新地图 · 保留上一帧' : '等待地图');
+          if (!current) stageMessage('等待地图', '建图发布第一帧后会自动显示。');
+        } else if (response.ok) {
+          accept(await response.json());
+          if (current.offline) setStatus('offline', '离线快照');
+          else if (performance.now() - lastNewMap > 2200) setStatus('waiting', '等待新地图 · 保留上一帧');
+          else setStatus('live', '实时接收');
+        } else {
+          throw new Error('HTTP ' + response.status);
+        }
+      } catch (error) {
+        if (error instanceof SyntaxError || (error instanceof TypeError && error.message.startsWith('无效'))) {
+          setStatus('error', '地图数据无效');
+          if (!current) stageMessage('地图数据无效', '正在等待可读取的地图包。');
+        } else {
+          setStatus('error', current ? '连接失败 · 保留上一帧' : '连接失败');
+          if (!current) stageMessage('连接地图服务失败', '正在自动重试。');
+        }
+      } finally {
+        clearTimeout(timeout);
+        setTimeout(poll, 200);
+      }
+    }
+
+    for (const button of modeButtons) {
+      button.addEventListener('click', () => {
+        mode = button.dataset.mode;
+        for (const item of modeButtons) item.setAttribute('aria-pressed', String(item === button));
+        makeLegend();
+        repaint();
+      });
+    }
+    reset.addEventListener('click', resetView);
+    canvas.addEventListener('pointerdown', event => {
+      if (!points.length || pointer || event.button !== 0) return;
+      canvas.setPointerCapture(event.pointerId);
+      canvas.classList.add('dragging');
+      pointer = {id: event.pointerId, x: event.clientX, y: event.clientY};
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!pointer || pointer.id !== event.pointerId) return;
+      orient((event.clientX - pointer.x) * .009, (event.clientY - pointer.y) * .009);
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+    });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(name, event => {
+        if (!pointer || pointer.id !== event.pointerId) return;
+        pointer = null;
+        canvas.classList.remove('dragging');
+      });
+    }
+    canvas.addEventListener('wheel', event => {
+      if (!points.length) return;
+      event.preventDefault();
+      const step = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+      zoom(Math.exp(-event.deltaY * step * .0015));
+    }, {passive: false});
+    canvas.addEventListener('keydown', event => {
+      if (!points.length) return;
+      switch (event.key) {
+        case 'ArrowLeft': orient(-.15, 0); break;
+        case 'ArrowRight': orient(.15, 0); break;
+        case 'ArrowUp': orient(0, -.15); break;
+        case 'ArrowDown': orient(0, .15); break;
+        case '+':
+        case '=': zoom(1.15); break;
+        case '-': zoom(1 / 1.15); break;
+        case 'Home': resetView(); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+
+    if (ctx) {
+      new ResizeObserver(repaint).observe(canvas);
+      poll();
+    } else {
+      setStatus('error', '画布不可用');
+      stageMessage('无法显示三维地图', '请使用支持 Canvas 的浏览器。');
+    }
+  </script>
+</body>
+</html>

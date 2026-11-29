@@ -1,37 +1,6 @@
-# 环境配置与复现
+# 工作站运行环境
 
-可复用已有的 Linux 工作站环境，或按下文准备独立环境。发布版已在已有环境上通过短序列建图和 ROS 2 同机回放。新环境步骤以该环境的版本和构建配置为依据。
-
-先进入本仓库的根目录。下文命令和相对路径均以仓库根目录为起点，ROS 2 回放的各个终端也从这里启动。复用工作站环境时，离线建图命令会按示例切换到运行目录。
-
-第三方源码、权重和数据请按各自许可和使用条款获取。已有实验的指标与口径见[实验结果](../results/README.md)。
-
-## 常用入口
-
-| 位置 | 用途 |
-| --- | --- |
-| `app/rgbd_frame.py`、`app/ros2_wire.py` | 单帧输入格式与 ROS2 帧包编解码 |
-| `app/run_ten_room_mapping.py` | 单房 ScanNet .sens 离线建图，支持完整序列 |
-| `app/evaluate_ten_room.py` | 有官方网格与标注时单房评测 |
-| `app/run_ros2_mapping.py`、`app/ros2_nodes.py` | 有界 ROS2 同机回放与地图快照 |
-| `native_*_adapter/` | 投影缓存刷新、长序列显存回收及体素查询 |
-
-## 运行现有工作站环境
-
-可复用已经建好的 Linux 运行目录。将路径替换为自己的工作区，代码位于当前 Git 仓库，运行数据与输出仍留在原工作区。
-
-```bash
-export FAST_PERCEPTION_ROOT="/path/to/runtime"
-source "$FAST_PERCEPTION_ROOT/env-unified.sh"
-runtime="$FAST_PERCEPTION_ROOT"
-"$runtime/env-unified/bin/python" app/run_ten_room_mapping.py --check
-(cd "$runtime" && "$runtime/env-unified/bin/python" /path/to/checkout/app/run_ten_room_mapping.py \
-  --input "$runtime/data/scene.sens" --output "$runtime/runs/quick-check" \
-  --instances --local-adaptation --max-frames 10 --save-predictions 0 \
-  --feature-pool-library "$runtime/native_feature_pool_adapter/libfast_perception_feature_pool.so")
-```
-
-回放按原始顺序检查帧，跳过无效官方位姿。输出目录须为新目录。短测通过后，去掉 `--max-frames` 可处理整个序列。长序列使用特征块回收库，防止临时特征块持续占用显存。结束时检查 `result.json`、`tsdf.blox`、`occupancy.blox`、`fused_final.npz` 和 `instances_final.npz`。
+可复用已有 Linux 工作站环境。新工作站从仓库根目录按下文准备 GPU 环境及模型，再按 [G1 工作站手册](g1-workstation.md)配置 ROS 2 输入、启动建图和查看局部图。获取第三方源码和权重前请核对其许可。
 
 ## 新 Linux 环境准备
 
@@ -101,40 +70,5 @@ cmake --build "$build" --target py_nvblox --parallel 2
 
 - 下载 [IRSAFormer 作者发布的 Large RGB-D 全景权重包](https://drive.google.com/file/d/1gzvsONvsoYXZbInjKbiwtF7jvpc4odbw/view)，校验包 SHA-256 为 `840f9b763bb0990629af6c6b75f052ad6e7fff4cf41af50fe59f96ba0bd63567`，把解包的 `irsaformer_panoptic_large_rgbd` 文件夹放在 `models/irsaformer/`。须保留包内的 `model_args.txt`。
 - 从 [timm DINOv3 模型发布页](https://huggingface.co/timm/vit_large_patch16_dinov3_qkvb.lvd1689m/tree/3653d393df9fd16a9c1bae8a6c5a514f683b70ce) 获取固定版本的 `config.json` 和 `model.safetensors`，存入 `model-lock.json` 对应的 Hugging Face 缓存快照目录。运行前把该模型缓存目录下的 `refs/main` 指向固定 revision，并用 `HF_HUB_OFFLINE=1` 启动模型，确保按锁定版本加载。
-- 依法从 [ScanNet 官方项目](https://www.scan-net.org/) 获取 640×480 深度、v4 格式的 `.sens`，放入 `data/`。评测时还需同场景的官方参考网格、标签、实例标注及独立 Open3D Python 环境。单独建图只需要 `.sens`。
 
-模型 SHA-256 由 `model-lock.json` 校验。运行前执行上述短序列检查，`--check` 只检查输入契约，完整建图须在 GPU 环境用真实数据执行。
-
-## 单房评测
-
-在独立评测环境安装 `trimesh==4.7.4`、`embreex==2.17.7.post6`、`plyfile`、`scipy` 与 Open3D。参考目录应含场景的 `*_vh_clean_2.ply`、`*_vh_clean_2.labels.ply`、`*_vh_clean_2.0.010000.segs.json`、`*.aggregation.json` 及 `scannetv2-labels.combined.tsv`。用 `app/evaluate_ten_room.py --check` 自检，再通过 `--run`、`--truth`、`--output`、`--scene` 指定完整建图结果、参考目录、新的评分输出目录及场景名。
-
-## ROS2 回放
-
-使用同一 `.sens` 的已完成离线地图作为 `--baseline`，提供预选查询位置。基准结果的 result.json 所记录的输入路径必须与当前 --input 解析为同一个文件。四个进程用同一个新建的 `runs/...` 目录，按 gateway、reader、GPU worker、sender 启动。分别在使用 ROS2 Humble 的系统 Python 和统一 GPU Python 的终端执行对应命令。ROS2 终端的系统 Python 还需 NumPy 和 OpenCV，例如 Ubuntu 的 `python3-numpy`、`python3-opencv`。
-
-```bash
-# 四个终端中设定相同的路径。基准由离线建图入口生成。
-run="$PWD/runs/ros2-check"
-input="$PWD/data/scene.sens"
-baseline="$PWD/runs/quick-check"
-mkdir -p "$run"
-
-# 终端 1 和 2：ROS2 gateway 与预选体素订阅端
-source /opt/ros/humble/setup.bash
-export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=83
-python3 app/ros2_nodes.py gateway --run "$run" --frames 10
-python3 app/ros2_nodes.py reader  --run "$run" --frames 10
-
-# 终端 3：GPU worker，使用统一环境
-source ./env-unified.sh
-env-unified/bin/python app/run_ros2_mapping.py --run "$run" --frames 10 --rate 10 \
-  --input "$input" --baseline "$baseline"
-
-# 终端 4：输入发布端，最后启动
-source /opt/ros/humble/setup.bash
-export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=83
-python3 app/ros2_nodes.py sender  --run "$run" --frames 10 --rate 10 --input "$input" --decode-workers 2
-```
-
-`run`、`input`、`baseline` 使用绝对路径。先选择已知位姿有效的前缀。帧包字段见 `app/rgbd_frame.py`，固定位置快照发布的是占据、语义、实例及地图版本。个别模块还保留早期评测的辅助入口，作为源码参考。
+模型 SHA-256 由 `model-lock.json` 校验。准备好上述资产后，按 [G1 手册](g1-workstation.md)配置 PTv3、SuperCluster 和滚动地图库，再运行静止短测或原始传感器回放。

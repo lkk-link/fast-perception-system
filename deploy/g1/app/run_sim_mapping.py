@@ -15,7 +15,7 @@ from online_mapping import OnlineMapping
 from online_instances import OnlineInstances
 from paced_stream import LatestSlot, arrays_digest, receive_frames, validate
 from ros2_wire import encode, send_packet
-from run_online_mapping import snapshot
+from map_snapshot import snapshot
 from stream_map_output import query_snapshot
 
 from project_paths import ROOT, online_adapter_path

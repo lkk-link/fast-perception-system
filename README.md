@@ -2,7 +2,7 @@
 
 快感知系统是面向移动机器人的**在线局部三维建图系统**。它融合 RGB-D 图像和相机位姿，在机器人移动时更新周围环境，并通过 ROS 2 发布 **5 cm 三维体素地图**。地图包包含空间占据状态、可用的语义类别和已确认的物体实例 ID。
 
-[部署手册](docs/g1-workstation.md) · [启动脚本](deploy/g1/run_workstation.sh) · [回放与验收](docs/g1-workstation.md#复验原始传感器回放)
+[部署手册](docs/g1-workstation.md) · [启动脚本](deploy/g1/run_workstation.sh) · [局部地图查看器](docs/g1-workstation.md#局部地图查看器) · [回放与验收](docs/g1-workstation.md#复验原始传感器回放)
 
 ## 在线建图
 
@@ -18,6 +18,5 @@
 
 ## 文档与代码
 
-- [环境配置与复现](docs/reproduction.md)涵盖依赖、模型权重、离线建图和评测。
-- [历史实验结果](results/README.md)记录 ScanNet 建图的评测口径和历次回放测速。
+- [环境配置与复现](docs/reproduction.md)涵盖依赖、模型权重和原生库构建。
 - [建图核心](app/)与 [G1 接入及精修](deploy/g1/)分别包含通用建图代码和当前工作站运行入口。GPU 适配器位于仓库根目录的 `native_*_adapter/`。

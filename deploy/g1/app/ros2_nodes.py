@@ -1,4 +1,4 @@
-"""ROS 2 frame replay, gateway and map-query reader for the GPU worker.
+"""ROS 2 frame gateway and map-query reader for the GPU worker.
 
 The gateway receives complete frames. Live image and odometry pairing happens
 in the source before this handoff.
@@ -8,9 +8,7 @@ from array import array
 import hashlib
 import json
 from pathlib import Path
-import queue
 import socket
-import sys
 import threading
 import time
 import traceback
@@ -121,115 +119,6 @@ def map_fields(meta, arrays):
     if arrays['semantic_probability'][~known].any() or arrays['semantic_weight'][~known].any():
         raise ValueError('Unknown semantics contain evidence')
     return n
-
-
-def source_frames(sequence, count, prefetch=False):
-    """One-frame lookahead overlaps decoding with publication; source order never changes."""
-    if not prefetch:
-        iterator = iter(sequence.frames(count))
-        while True:
-            begin = time.perf_counter_ns()
-            try: frame, info = next(iterator)
-            except StopIteration: return
-            yield frame, info, (time.perf_counter_ns()-begin)/1e6
-        return
-    pending = queue.Queue(maxsize=1); stopped = threading.Event()
-    def put(value):
-        while not stopped.is_set():
-            try: pending.put(value, timeout=.1); return
-            except queue.Full: pass
-    def decode_frames():
-        try:
-            iterator = iter(sequence.frames(count))
-            while not stopped.is_set():
-                begin = time.perf_counter_ns()
-                try: frame, info = next(iterator)
-                except StopIteration: break
-                put((frame, info, (time.perf_counter_ns()-begin)/1e6))
-            put(None)
-        except BaseException: put(RuntimeError(traceback.format_exc()))
-    thread = threading.Thread(target=decode_frames, name='rgbd-prefetch'); thread.start()
-    try:
-        while True:
-            item = pending.get(timeout=120)
-            if item is None: break
-            if isinstance(item, BaseException): raise item
-            yield item
-    finally:
-        stopped.set(); thread.join(timeout=5)
-        if thread.is_alive(): raise RuntimeError('Source decoder did not stop')
-
-
-def sender(args):
-    from scannet_sequence import ScanNetSequence
-    if args.decode_workers == 2:
-        from parallel_scannet_sequence import ParallelScanNetSequence
-        sequence = ParallelScanNetSequence(args.input, workers=2)
-    else:
-        sequence = ScanNetSequence(args.input)
-    if args.frames > sequence.count:
-        raise ValueError('Not enough source frames')
-    selected = None
-    if args.ids_from:
-        selected = json.loads(args.ids_from.read_text())['processed_source_indices']
-        if not selected or selected != sorted(set(selected)) or selected[-1] != args.frames - 1:
-            raise ValueError('Matched IDs must be increasing and retain the final source frame')
-        selected = set(selected)
-    node = rclpy.create_node('fast_perception_sender')
-    publisher = node.create_publisher(UInt8MultiArray, topics(args.run)[0], QOS)
-    rows = []
-    try:
-        wait_until(lambda: (args.run / 'gateway.ready').exists() and (args.run / 'reader.ready').exists()
-                   and publisher.get_subscription_count() > 0, node=node, reason='GPU/reader/discovery')
-        start_ns = time.perf_counter_ns() + 200_000_000
-        with (args.run / 'sender.jsonl').open('x', buffering=1) as log:
-            for frame, info, decode_ms in source_frames(sequence, args.frames, args.prefetch):
-                index = info['index']
-                if selected is not None and index not in selected:
-                    continue
-                if frame is None:
-                    raise ValueError('Source frame has invalid pose: ' + str(index))
-                nominal = start_ns + round(index * 1e9 / args.rate)
-                scheduled = nominal
-                if args.no_catchup and rows:
-                    previous = rows[-1]
-                    spacing = round((index - previous['source_index']) * 1e9 / args.rate)
-                    scheduled = max(nominal, previous['published_ns'] + spacing)
-                remaining = (scheduled - time.perf_counter_ns()) / 1e9
-                if remaining > 0:
-                    time.sleep(remaining)
-                published = time.perf_counter_ns()
-                meta = dict(kind='frame', source_index=index, source_timestamp_ns=frame.timestamp_ns,
-                            source_info=info, scheduled_ns=scheduled, published_ns=published)
-                arrays = frame.wire_arrays()
-                payload = encode(meta, arrays)
-                encoded = time.perf_counter_ns()
-                publish(publisher, payload)
-                returned = time.perf_counter_ns()
-                row = dict(source_index=index, source_timestamp_ns=frame.timestamp_ns,
-                           scheduled_ns=scheduled, published_ns=published,
-                           encoded_ns=encoded, ros_publish_return_ns=returned, decode_ms=decode_ms,
-                           wall_ns=time.time_ns(), packet_bytes=len(payload),
-                           frame_arrays_sha256=arrays_digest(arrays),
-                           payload_sha256=hashlib.sha256(payload).hexdigest(),
-                           send_lateness_ms=(published - scheduled) / 1e6,
-                           nominal_scheduled_ns=nominal,
-                           replay_pace_shift_ms=(scheduled - nominal) / 1e6)
-                log.write(json.dumps(row) + '\n'); rows.append(row)
-        acknowledged = ack(publisher)
-        wait_until(lambda: (args.run / 'gateway.last_frame.ready').exists(), node=node,
-                   reason='last source frame callback')
-        publish(publisher, encode(dict(kind='end', last_source_index=args.frames - 1,
-                                       sent_source_indices=[r['source_index'] for r in rows]), {}))
-        ack(publisher)
-        result = dict(passed=True, sent=len(rows), source_indices=[r['source_index'] for r in rows],
-                      publisher_wait_for_all_acked=acknowledged, start_ns=start_ns,
-                      input=str(args.input), rate_hz=args.rate, prefetch=args.prefetch, max_prefetched_frames=1 if args.prefetch else 0,
-                      decode_workers=args.decode_workers)
-        (args.run / 'sender.json').write_text(json.dumps(result, indent=2))
-        return result
-    finally:
-        node.destroy_node()
 
 
 def gateway(args):
@@ -434,22 +323,14 @@ def reader(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('role', choices=['sender', 'gateway', 'reader'])
+    parser.add_argument('role', choices=['gateway', 'reader'])
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--frames', type=int, default=300)
     parser.add_argument('--session-timeout', type=float, default=600.)
-    parser.add_argument('--no-catchup', action='store_true')
-    parser.add_argument('--input', type=Path)
-    parser.add_argument('--rate', type=float, default=10)
-    parser.add_argument('--ids-from', type=Path)
-    parser.add_argument('--prefetch', action='store_true')
-    parser.add_argument('--decode-workers', type=int, choices=[1, 2], default=1)
     args = parser.parse_args()
     if not args.run.resolve().is_relative_to(ROOT / 'runs') or not args.run.is_dir() or \
-            args.frames < 1 or not 0 < args.rate <= 120 or not 0 < args.session_timeout < float("inf"):
-        parser.error('Use a fresh existing personal run and valid frame count/rate')
-    if args.role == 'sender' and (args.input is None or not args.input.resolve().is_relative_to(ROOT / 'data')):
-        parser.error('Sender requires input inside personal data directory')
+            args.frames < 1 or not 0 < args.session_timeout < float("inf"):
+        parser.error('Use a fresh existing personal run and valid frame count and timeout')
     rclpy.init()
     try:
         result = globals()[args.role](args)
