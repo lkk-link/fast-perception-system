@@ -13,6 +13,7 @@ import numpy as np
 
 
 HERE = Path(__file__).resolve().parent
+DISPLAY_LIMIT = 20_000
 DISPLAY_ARRAYS = ('voxel_indices', 'occupancy_state', 'semantic_label', 'instance_id')
 MAP_ARRAYS = {
     'voxel_indices': (np.int64, (3,)),
@@ -28,9 +29,9 @@ MAP_ARRAYS = {
 }
 
 
-def validate_labels_and_geometry(arrays):
+def validate_labels_and_geometry(arrays, *, ordered_cube=False):
     keys = arrays['voxel_indices']
-    if len(np.unique(keys, axis=0)) != len(keys):
+    if not ordered_cube and len(np.unique(keys, axis=0)) != len(keys):
         raise ValueError('Duplicate map voxel indices')
     known = arrays['semantic_known']
     labels = arrays['semantic_label']
@@ -56,7 +57,7 @@ class LatestMap:
     def __init__(self):
         self.packet = None
 
-    def publish(self, source_index, map_version, refinement_revision, arrays, *, offline=False):
+    def publish(self, source_index, map_version, refinement_revision, arrays, *, offline=False, ordered_cube=False):
         if (type(source_index) is not int or source_index < 0
                 or type(map_version) is not int or map_version < 0
                 or (refinement_revision is not None and
@@ -65,10 +66,18 @@ class LatestMap:
         previous = self.packet
         if previous is not None and (source_index <= previous[0] or map_version <= previous[1]):
             raise ValueError('Out-of-order map')
-        validate_labels_and_geometry(arrays)
+        validate_labels_and_geometry(arrays, ordered_cube=ordered_cube)
+        rows = slice(None)
+        total = len(arrays['voxel_indices'])
+        if total > DISPLAY_LIMIT:
+            visible = np.flatnonzero((arrays['occupancy_state'] == 2) | arrays['semantic_known']
+                                     | (arrays['instance_id'] > 0))
+            if not len(visible):
+                visible = np.flatnonzero(arrays['geometry_known'])
+            rows = visible[::max(1, (len(visible) + DISPLAY_LIMIT - 1) // DISPLAY_LIMIT)]
         data = dict(source_index=source_index, map_version=map_version,
-                    refinement_revision=refinement_revision, voxel_size_m=.05,
-                    **{key: arrays[key].tolist() for key in DISPLAY_ARRAYS})
+                    refinement_revision=refinement_revision, voxel_size_m=.05, total_voxels=total,
+                    **{key: arrays[key][rows].tolist() for key in DISPLAY_ARRAYS})
         if offline:
             data['offline'] = True
         body = json.dumps(data, separators=(',', ':'), allow_nan=False).encode('utf-8')
@@ -139,7 +148,8 @@ def live_receiver(latest, decode, map_fields, log_warning):
             if meta.get('kind') == 'finish':
                 return
             map_fields(meta, arrays)
-            latest.publish(meta['source_index'], meta['map_version'], meta.get('refinement_revision'), arrays)
+            latest.publish(meta['source_index'], meta['map_version'], meta.get('refinement_revision'), arrays,
+                           ordered_cube='cube_side_cells' in meta)
         except (ValueError, TypeError, AssertionError, OverflowError, RecursionError) as error:
             log_warning(f'Ignoring invalid map: {error}')
 
@@ -151,7 +161,8 @@ def serve_live(server, latest, run):
     import rclpy
     from rclpy.executors import ExternalShutdownException
     from ros2_nodes import QOS, map_fields, topics
-    from ros2_wire import decode
+    from functools import partial
+    from ros2_wire import MAX_MAP_PACKET, decode
     from std_msgs.msg import UInt8MultiArray
 
     rclpy.init(args=[])
@@ -160,7 +171,8 @@ def serve_live(server, latest, run):
     try:
         node = rclpy.create_node('fast_perception_map_viewer')
         topic = topics(run)[1]
-        receive = live_receiver(latest, decode, map_fields, node.get_logger().warning)
+        receive = live_receiver(latest, partial(decode, max_packet=MAX_MAP_PACKET), map_fields,
+                                node.get_logger().warning)
         node.create_subscription(UInt8MultiArray, topic, receive, QOS)
         print(f'Subscribed to {topic}', flush=True)
         worker = Thread(target=server.serve_forever, daemon=True)

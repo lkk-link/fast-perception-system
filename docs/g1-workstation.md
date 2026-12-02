@@ -53,6 +53,8 @@ export FAST_PERCEPTION_ROOT=/absolute/path/to/workstation-assets
 - 用现场实际的 `Odometry.header.frame_id` 和 `child_frame_id` 填 `ODOM_PARENT` 和 `ODOM_CHILD`。相机和里程计使用可比较的时钟。组帧使用前后两条位姿，插值间隔上限为 200 毫秒。
 - `CALIBRATION` 指向实装的 4×4 JSON 矩阵，方向是**相机彩色光学坐标到里程计子坐标**，平移单位为米。若上游已对图像去畸变但 `CameraInfo.d` 仍非零，设置 `RECTIFIED_INPUT=1`，并确认 `R` 为单位阵、`P` 是与当前图像对应的单目投影。
 
+- `PUBLISH_SIDE_M` 设置局部发布立方体的边长，默认 3 米。支持 2–5 米，步长 0.05 米。每个已处理帧发布一个完整 5 cm 体素立方体，保留未知格。边长为 2、3、5 米时，地图包分别包含 64,000、216,000、1,000,000 个体素。
+
 ## 启动与收尾
 
 先静止短测，确认四路输入、有效组帧和地图订阅。需要检查精修时再启动较长的一轮，精修从第 40 个已处理帧开始调度。
@@ -64,7 +66,7 @@ FRAMES=240 bash deploy/g1/run_workstation.sh walk /absolute/path/to/mapping.loca
 
 保持输入到脚本收齐指定有效帧包，等待终端打印 `Mapping completed`。如需结束现场输入，先停稳并保持传感器数据直到建图正常收尾。运行中断可能只留日志和部分输出。
 
-运行目录中，`source-result.json`、`reader.json` 和 `result.json` 记录组帧、订阅和处理结果。`reader.jsonl` 可查看在线地图包的 `refinement_revision`。只将**最后收到的局部三维精修包**持久化为 `last_received_map.npz`，其他局部包随流发布。最终 PLY、`tsdf.blox`、`occupancy.blox`、`fused_final.npz` 和 `instances_final.npz` 是原生地图快照。
+运行目录中，`source-result.json`、`reader.json` 和 `result.json` 记录组帧、订阅和处理结果。`reader.jsonl` 可查看在线地图包的 `refinement_revision`。只将**最后收到的局部三维精修包**持久化为 `last_received_map.npz`，其他局部包随流发布。最终 PLY、`tsdf.blox`、`occupancy.blox`、`fused_final.npz` 和 `instances_final.npz` 是原生地图快照。`frame_*_surface_attributes.npz` 按 PLY 顶点顺序保存语义和实例标注，在末帧立方体内沿用已发布的有效精修结果。
 
 ## 局部地图查看器
 
@@ -77,7 +79,7 @@ source /opt/ros/humble/setup.bash
 
 在工作站浏览器打开终端打印的本机地址。默认端口为 8765，可以用 `--port` 修改。按住图形拖动可旋转，滚轮可缩放，点击「占据」「语义」或「实例」切换同一批体素的着色。界面显示收到的地图版本和精修版本。若一直等待地图，先确认两个终端加载了相同的 DDS 配置和 ROS 域，以及建图仍在发布。
 
-实时模式单独订阅生产地图包。图中是当前视野采样的 5 cm 体素，每次更新展示最新收到的地图包。服务只监听工作站的回环地址，默认用工作站桌面浏览器查看。
+实时模式单独订阅生产地图包。查看器从最新立方体包中选取已观测体素显示，最多显示 20,000 个。下游 ROS 2 订阅仍可读取包中的完整数据。服务只监听工作站的回环地址，默认用工作站桌面浏览器查看。
 
 建图正常结束后，也可以直接打开保存的末帧局部包。离线查看只需要 NumPy。
 

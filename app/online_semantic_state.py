@@ -94,6 +94,28 @@ class OnlineSemanticState:
         return torch.where(known, ids, -1), known
 
     @torch.no_grad()
+    def cube_addresses(self, lower, count):
+        """Return flat IDs in x/y/z cube order, with z varying fastest."""
+        if len(lower) != 3 or type(count) is not int or count <= 0:
+            raise ValueError('Expected three cube coordinates and a positive cell count')
+        starts = [operator.index(value) for value in lower]
+        block_axes = [torch.arange(first // 8, (first + count - 1) // 8 + 1)
+                      for first in starts]
+        blocks = torch.cartesian_prod(*block_axes)
+        slots, _ = self.block_ids(blocks)
+        slots = slots.view(*(len(axis) for axis in block_axes))
+
+        cell = torch.arange(count, dtype=torch.int64, device=self.device)
+        relative = [cell + (first % 8) for first in starts]
+        x, y, z = [torch.div(axis, 8, rounding_mode='floor') for axis in relative]
+        cube_slots = slots[x[:, None, None], y[None, :, None], z[None, None, :]]
+        dx, dy, dz = [axis.remainder(8) for axis in relative]
+        offsets = dx[:, None, None] * 64 + dy[None, :, None] * 8 + dz[None, None, :]
+        known = cube_slots >= 0
+        ids = torch.where(known, cube_slots * 512 + offsets, -1)
+        return ids.reshape(-1), known.reshape(-1)
+
+    @torch.no_grad()
     def keys_for_blocks(self, block_indices, allocate=False):
         """Return dense local voxel triples/flat IDs/known for the supplied blocks."""
         slots, known = self.block_ids(block_indices, allocate)

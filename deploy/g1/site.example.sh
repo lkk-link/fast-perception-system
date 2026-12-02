@@ -23,6 +23,9 @@ RECTIFIED_INPUT=0
 # 全部相机发布端提供 RELIABLE 时可改为 1。
 RGBD_RELIABLE_INPUT=0
 
+# 相机周围立方体地图的边长（米），2–5，按 0.05 米递增。
+PUBLISH_SIDE_M=3
+
 # 按现场 ROS 环境填写。可在启动前从终端载入各站点的 DDS 配置。
 # export ROS_DOMAIN_ID=0
 # export ROS_LOCALHOST_ONLY=0

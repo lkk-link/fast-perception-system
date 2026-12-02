@@ -14,24 +14,12 @@ from online_irsa_direct import IRSADirect
 from online_mapping import OnlineMapping
 from online_instances import OnlineInstances
 from paced_stream import LatestSlot, arrays_digest, receive_frames, validate
-from ros2_wire import encode, send_packet
+from map_cube import DEFAULT_SIDE_CELLS, VOXEL_SIZE_M, camera_cube, side_cells
+from ros2_wire import MAX_MAP_PACKET, encode, send_packet
 from map_snapshot import snapshot
 from stream_map_output import query_snapshot
 
 from project_paths import ROOT, online_adapter_path
-
-
-def surface_queries(frame, voxel_size):
-    # ponytail: small current-view surface queries reuse the tested output protocol;
-    # this is not a full-map broadcast or an accuracy evaluation domain.
-    v, u = np.mgrid[8:frame.depth_m.shape[0]:16, 8:frame.depth_m.shape[1]:16]
-    z = frame.depth_m[v, u]
-    valid = z > 0
-    z, u, v = z[valid], u[valid], v[valid]
-    p = np.column_stack(((u+.5-frame.K[0, 2])*z/frame.K[0, 0],
-                         (v+.5-frame.K[1, 2])*z/frame.K[1, 1], z))
-    p = p @ frame.T_map_camera[:3, :3].T + frame.T_map_camera[:3, 3]
-    return np.unique(np.floor(p/voxel_size).astype(np.int64), axis=0)
 
 
 def update(mapping, instances, worker, frame, refinement=None):
@@ -65,6 +53,8 @@ def run(args):
     output = args.run
     mapping = OnlineMapping(cache_adapter_path=online_adapter_path(),
                             local_adaptation=True)
+    if mapping.voxel_size != VOXEL_SIZE_M:
+        raise ValueError('G1 cube publishing requires the 5 cm base map')
     instances = OnlineInstances(mapping.state, measured_shape=True)
     refinement = None
     worker, receiver, connection = None, None, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -104,19 +94,21 @@ def run(args):
                          frame_id=frame.frame_id, timestamp_ns=np.int64(frame.timestamp_ns))
             stats, inference, irsa_s, instance_s = update(mapping, instances, worker, frame, refinement)
             committed = time.perf_counter_ns()
-            keys = surface_queries(frame, mapping.voxel_size)
-            if not len(keys): raise ValueError('Diagnostic camera has no valid depth surface')
-            arrays = query_snapshot(mapping, instances, torch.tensor(keys, device='cuda'))
+            lower, keys = camera_cube(frame.T_map_camera[:3, 3], args.publish_side_cells)
+            arrays = query_snapshot(mapping, instances, keys, cube=(lower, args.publish_side_cells))
             if refinement is not None:
                 arrays = refinement.query(arrays)
             published = time.perf_counter_ns()
             version, index = len(processed)+1, packet['source_index']
             meta = dict(kind='map', source_index=index, source_timestamp_ns=frame.timestamp_ns,
                         map_version=version, scheduled_ns=packet['scheduled_ns'], published_ns=packet['published_ns'],
-                        output_published_ns=published)
+                        output_published_ns=published, cube_lower=lower,
+                        cube_side_cells=args.publish_side_cells, voxel_size_m=VOXEL_SIZE_M)
             if refinement is not None:
                 meta['refinement_revision'] = refinement.revision
-            send_packet(connection, encode(meta, arrays))
+            payload = encode(meta, arrays, max_packet=MAX_MAP_PACKET)
+            send_packet(connection, payload, max_packet=MAX_MAP_PACKET)
+            del payload
             if refinement is not None and index < args.frames - 1:
                 refinement.submit(frame, mapping, instances)
             rows.append(dict(source_index=index, source_timestamp_ns=frame.timestamp_ns,
@@ -135,7 +127,8 @@ def run(args):
         assert processed and processed[-1] == args.frames-1
         send_packet(connection, encode(dict(kind='finish', last_source_index=processed[-1],
                                            last_map_version=len(processed)), {}))
-        checkpoint = snapshot(mapping, output, processed[-1], final=True, instances=instances)
+        checkpoint = snapshot(mapping, output, processed[-1], final=True, instances=instances,
+                              local_map=arrays, refinement_revision=meta.get('refinement_revision', 0))
         upstream = input_result['end']
         received_ids = [json.loads(line)['source_index'] for line in (output/'worker_input.jsonl').read_text().splitlines()]
         assert received_ids == upstream['delivered_source_indices']
@@ -144,7 +137,8 @@ def run(args):
         result = dict(passed=True, frames_expected=args.frames, processed_source_indices=processed,
                       source_timestamps_ns=stamps, gateway=upstream,
                       worker_replaced=slot.replaced, checkpoint=checkpoint, irsa=worker.metadata,
-                      output_scope='Current-view sampled surface voxel queries, not a whole-map broadcast.',
+                      output_scope='Camera-centered world-aligned cube',
+                       cube_side_cells=args.publish_side_cells, voxel_size_m=VOXEL_SIZE_M,
                       input_scope='RGB-D, camera calibration and timestamped camera poses received as frame packets.')
         (output/'processed.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows))
         if refinement is not None:
@@ -171,6 +165,8 @@ if __name__ == '__main__':
     parser.add_argument('--frames', type=int, required=True)
     parser.add_argument('--local-profile', type=Path)
     parser.add_argument('--skip-input-audit', action='store_true')
+    parser.add_argument('--publish-side-m', type=side_cells, dest='publish_side_cells', metavar='METERS',
+                        default=DEFAULT_SIDE_CELLS, help='Map cube side in meters, 2–5 in 0.05 m steps (default: 3)')
     args = parser.parse_args()
     if not args.run.resolve().is_relative_to(ROOT/'runs') or not args.run.is_dir() or args.frames < 1:
         parser.error('Use a fresh personal run and a positive frame count')

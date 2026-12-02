@@ -47,13 +47,17 @@ def _triple(values):
     return result
 
 
-def _keys(values, limit=None):
+def _key_array(values, limit=None):
     array = np.asarray(values)
     if array.dtype != np.int64 or array.ndim != 2 or array.shape[1] != 3:
         raise ValueError('Expected Nx3 int64 world voxel keys')
     if limit is not None and len(array) > limit:
         raise ValueError('Voxel list exceeds the refinement bound')
-    return list(map(tuple, array.tolist()))
+    return array
+
+
+def _keys(values, limit=None):
+    return list(map(tuple, _key_array(values, limit).tolist()))
 
 
 def _inside(key, ticket):
@@ -328,13 +332,14 @@ class LocalOverlay:
         """Retain native geometry and weights, copying only modified label fields."""
         if not self._entries:
             return arrays
-        keys = _keys(arrays['voxel_indices'])
+        keys = _key_array(arrays['voxel_indices'])
         surface = _surface(arrays, len(keys))
         native_ids = _ids(arrays['instance_id'], len(keys))
         semantic_elements = []
         id_elements = []
-        for row, key in enumerate(keys):
-            entry = self._entries.get(key) if surface[row] else None
+        surface_rows = np.flatnonzero(surface)
+        for row, key in zip(surface_rows, _keys(keys[surface_rows])):
+            entry = self._entries.get(key)
             if entry is None:
                 continue
             known = arrays['semantic_known'][row]
@@ -358,9 +363,11 @@ class LocalOverlay:
         if self.require_neighbor_semantic_support and semantic_elements:
             known = arrays['semantic_known']
             labels = arrays['semantic_label']
-            native_labels = {keys[row]: labels[row] for row in np.flatnonzero(known)}
+            known_rows = np.flatnonzero(known)
+            native_labels = dict(zip(_keys(keys[known_rows]), labels[known_rows]))
             semantic_elements = [(row, values) for row, values in semantic_elements
-                                 if known[row] or _native_label_adjacent(keys[row], values.argmax(), native_labels)]
+                                 if known[row] or _native_label_adjacent(tuple(keys[row].tolist()),
+                                                                         values.argmax(), native_labels)]
 
         if not semantic_elements and not id_elements:
             return arrays

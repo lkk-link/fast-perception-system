@@ -89,14 +89,14 @@
     <main>
       <section aria-label="地图视图">
         <div class="stage">
-          <canvas id="map" tabindex="0" aria-label="三维采样体素视图。拖动或方向键旋转，滚轮或加减键缩放"></canvas>
+          <canvas id="map" tabindex="0" aria-label="三维显示体素视图。拖动或方向键旋转，滚轮或加减键缩放"></canvas>
           <div id="empty" class="empty">
             <strong id="empty-title">等待地图</strong>
             <p id="empty-text">建图发布第一帧后会自动显示。</p>
           </div>
         </div>
         <div class="viewport-tools">
-          <span>当前地图包的采样体素 · 拖动旋转，滚轮缩放</span>
+          <span>当前地图包中的显示体素 · 拖动旋转，滚轮缩放</span>
           <button id="reset" type="button" disabled>重置视角</button>
         </div>
       </section>
@@ -115,7 +115,7 @@
             <div><dt>源帧序号</dt><dd id="source-index">—</dd></div>
             <div><dt>地图版本</dt><dd id="map-version">—</dd></div>
             <div><dt>精修版本</dt><dd id="refinement-revision">—</dd></div>
-            <div><dt>采样体素</dt><dd id="voxel-count">—</dd></div>
+            <div><dt>显示体素 / 包内体素</dt><dd id="voxel-count">—</dd></div>
           </dl>
         </section>
         <section class="panel">
@@ -331,9 +331,9 @@
       element('source-index').textContent = String(data.source_index);
       element('map-version').textContent = String(data.map_version);
       element('refinement-revision').textContent = data.refinement_revision === null ? '—' : String(data.refinement_revision);
-      element('voxel-count').textContent = points.length.toLocaleString();
+      element('voxel-count').textContent = `${points.length.toLocaleString()} / ${(data.total_voxels ?? points.length).toLocaleString()}`;
       reset.disabled = !points.length;
-      stageMessage(points.length ? '' : '本帧没有采样体素', '');
+      stageMessage(points.length ? '' : '本帧没有可显示的已观测体素', '');
       makeLegend();
       repaint();
     }

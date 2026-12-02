@@ -21,7 +21,8 @@ from std_msgs.msg import UInt8MultiArray
 
 from paced_stream import LatestSlot, arrays_digest
 from rgbd_frame import WIRE_ARRAY_FIELDS
-from ros2_wire import encode, decode, send_packet, recv_packet
+from map_cube import validate_cube
+from ros2_wire import MAX_MAP_PACKET, encode, decode, send_packet, recv_packet
 
 from project_paths import ROOT
 QOS = QoSProfile(history=HistoryPolicy.KEEP_LAST, depth=1,
@@ -110,6 +111,8 @@ def map_fields(meta, arrays):
                                ('instance_id', np.int64, (n,))]:
         if arrays[name].dtype != dtype or arrays[name].shape != shape:
             raise ValueError('Invalid map array ' + name)
+    if 'cube_side_cells' in meta or 'cube_lower' in meta or 'voxel_size_m' in meta:
+        validate_cube(meta, arrays['voxel_indices'])
     known = arrays['semantic_known']
     if not np.isin(arrays['occupancy_state'], [0, 1, 2]).all() or (arrays['instance_id'] < 0).any():
         raise ValueError('Invalid map state/ID')
@@ -189,9 +192,9 @@ def gateway(args):
         try:
             last_index, last_version = -1, 0
             while True:
-                payload = recv_packet(connection)
+                payload = recv_packet(connection, max_packet=MAX_MAP_PACKET)
                 received_ns = time.perf_counter_ns()
-                meta, arrays = decode(payload)
+                meta, arrays = decode(payload, max_packet=MAX_MAP_PACKET)
                 kind = meta.get('kind')
                 if kind == 'ready':
                     if arrays:
@@ -277,12 +280,14 @@ def reader(args):
         received_ns = time.perf_counter_ns()
         try:
             payload = bytes(message.data)
-            meta, arrays = decode(payload)
+            meta, arrays = decode(payload, max_packet=MAX_MAP_PACKET)
             if meta.get('kind') == 'finish':
                 if arrays or last is None or meta.get('last_source_index') != last[0]['source_index'] or \
                         meta.get('last_map_version') != last[0]['map_version'] or last[0]['source_index'] != args.frames - 1:
                     raise ValueError('Finish without final map receipt')
-                np.savez_compressed(args.run / 'last_received_map.npz', **last[1],
+                snapshot_meta = {key: np.asarray(last[0][key]) for key in
+                                 ('cube_lower', 'cube_side_cells', 'voxel_size_m', 'refinement_revision') if key in last[0]}
+                np.savez_compressed(args.run / 'last_received_map.npz', **last[1], **snapshot_meta,
                                     frame_id=str(last[0]['source_index']),
                                     source_timestamp_ns=np.int64(last[0]['source_timestamp_ns']),
                                     map_version=np.int64(last[0]['map_version']))

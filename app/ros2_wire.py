@@ -12,6 +12,7 @@ import sys
 import numpy as np
 
 MAX_PACKET = 32 * 1024 * 1024
+MAX_MAP_PACKET = 128 * 1024 * 1024  # 100^3 voxels × 132 bytes, plus the header.
 MAX_HEADER = 256 * 1024
 _U32 = struct.Struct('<I')
 
@@ -25,7 +26,7 @@ def _dtype(value):
     return dtype
 
 
-def encode(meta, arrays):
+def encode(meta, arrays, *, max_packet=MAX_PACKET):
     if not isinstance(meta, dict) or not isinstance(arrays, dict) or len(arrays) > 64:
         raise ValueError('Expected metadata and named arrays')
     descriptors, parts, offset = [], [], 0
@@ -34,19 +35,19 @@ def encode(meta, arrays):
             raise ValueError('Invalid array name')
         value = np.ascontiguousarray(value)
         _dtype(value.dtype)
-        if value.ndim > 4 or any(n > MAX_PACKET for n in value.shape):
+        if value.ndim > 4 or any(n > max_packet for n in value.shape):
             raise ValueError('Invalid array shape')
         descriptors.append(dict(name=name, dtype=value.dtype.str, shape=list(value.shape),
                                 offset=offset, nbytes=value.nbytes))
-        parts.append(value.tobytes(order='C'))
+        parts.append(memoryview(value.reshape(-1)).cast('B'))
         offset += value.nbytes
-        if offset > MAX_PACKET:
-            raise ValueError('Packet exceeds 32MiB')
+        if offset > max_packet:
+            raise ValueError('Packet exceeds its size limit')
     header = json.dumps(dict(version=1, meta=meta, arrays=descriptors),
                         separators=(',', ':'), allow_nan=False).encode('utf-8')
-    if not 0 < len(header) <= MAX_HEADER or 4 + len(header) + offset > MAX_PACKET:
+    if not 0 < len(header) <= MAX_HEADER or 4 + len(header) + offset > max_packet:
         raise ValueError('Oversized packet/header')
-    return _U32.pack(len(header)) + header + b''.join(parts)
+    return b''.join((_U32.pack(len(header)), header, *parts))
 
 
 def _object(pairs):
@@ -58,10 +59,10 @@ def _object(pairs):
     return result
 
 
-def decode(payload):
+def decode(payload, *, max_packet=MAX_PACKET):
     if not isinstance(payload, bytes):
         payload = bytes(payload)
-    if not 4 <= len(payload) <= MAX_PACKET:
+    if not 4 <= len(payload) <= max_packet:
         raise ValueError('Invalid packet size')
     header_size = _U32.unpack_from(payload)[0]
     if not 0 < header_size <= MAX_HEADER or 4 + header_size > len(payload):
@@ -86,7 +87,7 @@ def decode(payload):
         if not isinstance(name, str) or not name or len(name) > 128 or name in arrays:
             raise ValueError('Invalid/duplicate array name')
         if not isinstance(shape, list) or len(shape) > 4 or any(
-                type(n) is not int or not 0 <= n <= MAX_PACKET for n in shape):
+                type(n) is not int or not 0 <= n <= max_packet for n in shape):
             raise ValueError('Invalid array shape')
         dtype = _dtype(item['dtype'])
         count = math.prod(shape)
@@ -103,8 +104,8 @@ def decode(payload):
     return header['meta'], arrays
 
 
-def send_packet(stream, payload):
-    if not isinstance(payload, bytes) or not 4 <= len(payload) <= MAX_PACKET:
+def send_packet(stream, payload, *, max_packet=MAX_PACKET):
+    if not isinstance(payload, bytes) or not 4 <= len(payload) <= max_packet:
         raise ValueError('Invalid outgoing packet')
     stream.sendall(_U32.pack(len(payload)))
     stream.sendall(payload)
@@ -122,9 +123,9 @@ def _read_exact(stream, size):
     return bytes(result)
 
 
-def recv_packet(stream):
+def recv_packet(stream, *, max_packet=MAX_PACKET):
     size = _U32.unpack(_read_exact(stream, 4))[0]
-    if not 4 <= size <= MAX_PACKET:
+    if not 4 <= size <= max_packet:
         raise ValueError('Invalid socket packet length')
     return _read_exact(stream, size)
 

@@ -86,8 +86,10 @@ def verify(raw, calibration, result, require_refinement):
     with np.load(run / 'last_received_map.npz', allow_pickle=False) as last:
         assert last['frame_id'].item() == str(frames - 1)
         assert last['source_timestamp_ns'].item() == stamps[-1]
-        assert arrays_digest({name: last[name] for name in last.files
-                              if name not in ('frame_id', 'source_timestamp_ns', 'map_version')}) == received[-1]['arrays_sha256']
+        metadata = {'frame_id', 'source_timestamp_ns', 'map_version',
+                    'cube_lower', 'cube_side_cells', 'voxel_size_m', 'refinement_revision'}
+        payload = {name: last[name] for name in last.files if name not in metadata}
+        assert arrays_digest(payload) == received[-1]['arrays_sha256']
     events = read(run / 'local_refinement_events.json')
     commits = [event for event in events if event.get('mesh_occupancy_candidate_voxels')]
     for event in commits:

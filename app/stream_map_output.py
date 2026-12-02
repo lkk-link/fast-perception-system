@@ -18,11 +18,12 @@ def load_query_library(path=_LIBRARY):
 
 
 @torch.no_grad()
-def query_snapshot(mapping, instances, voxel_keys):
+def query_snapshot(mapping, instances, voxel_keys, *, cube=None):
     """Return independent NumPy arrays. Unknown remains explicit and never means free.
 
     This is an ROI query, not a broadcast of every voxel in the map. The caller
     attaches the committed frame ID/source timestamp/version to the whole packet.
+    If cube=(lower, count) is supplied, keys must be in dense x/y/z order.
     """
     load_query_library()
     keys = torch.as_tensor(voxel_keys, device=mapping.device)
@@ -40,14 +41,22 @@ def query_snapshot(mapping, instances, voxel_keys):
     state[known & (odds < 0)] = 1
     state[known & (odds > 0)] = 2
     source = mapping.state
-    ids, exists = source.addresses(keys, allocate=False)
+    if cube is None:
+        ids, exists = source.addresses(keys, allocate=False)
+    else:
+        lower, count = cube
+        if type(count) is not int or count <= 0 or len(keys) != count ** 3:
+            raise ValueError('Cube key count does not match its side length')
+        ids, exists = source.cube_addresses(lower, count)
     safe = ids.clamp_min(0)
     weight = torch.where(exists, source.weight[safe], 0)
     semantic_known = exists & (weight > 0) & ~source.blocked[safe]
     weight = torch.where(semantic_known, weight, 0)
     probability = torch.zeros((len(keys), 20), dtype=torch.float32, device=mapping.device)
-    probability[semantic_known] = source.weighted_sum[safe[semantic_known]]/weight[semantic_known, None]
-    labels = torch.where(semantic_known, probability.argmax(1), -1)
+    normalized = source.weighted_sum[safe[semantic_known]] / weight[semantic_known, None]
+    probability[semantic_known] = normalized
+    labels = torch.full((len(keys),), -1, dtype=torch.int64, device=mapping.device)
+    labels[semantic_known] = normalized.argmax(1)
     instance_id = torch.zeros(len(keys), dtype=torch.int64, device=mapping.device)
     if instances is not None:
         rows = torch.nonzero(exists, as_tuple=True)[0]

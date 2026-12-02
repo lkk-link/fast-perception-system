@@ -103,7 +103,8 @@ for role in gateway reader; do
     start_process "$role" /usr/bin/python3 -B "$app/ros2_nodes.py" "$role" "${common[@]}" --session-timeout "$session_timeout"
 done
 start_process worker bash -e -c 'source "$1/env-unified.sh"; exec "$1/env-unified/bin/python" -B "${@:2}"' \
-    bash "$base" "$app/run_sim_mapping.py" "${common[@]}" --local-profile "$profile" "${audit_flag[@]}"
+    bash "$base" "$app/run_sim_mapping.py" "${common[@]}" --local-profile "$profile" \
+    --publish-side-m "${PUBLISH_SIDE_M:-3}" "${audit_flag[@]}"
 start_process source /usr/bin/python3 -B "$app/ros2_rgbd_odom_source.py" "${common[@]}" \
     --color-topic "$prefix/color" --depth-topic "$prefix/depth" --camera-info-topic "$prefix/camera_info" \
     --odom-topic "$ODOM_TOPIC" --odom-parent-frame "$ODOM_PARENT" --body-frame "$ODOM_CHILD" \
@@ -142,8 +143,9 @@ done
 
 printf -v last_index '%04d' "$((frames - 1))"
 mesh="$run/frame_${last_index}_surface.ply"
+mesh_name="${mesh##*/}"
 for file in source-result.json reader.json last_received_map.npz result.json tsdf.blox occupancy.blox fused_final.npz \
-    instances_final.npz "${mesh##*/}"; do
+    instances_final.npz "$mesh_name" "${mesh_name%.ply}_attributes.npz"; do
     [[ -s "$run/$file" ]] || fail "Missing mapping output $run/$file"
 done
 printf 'Mapping completed. Surface mesh %s\n' "$mesh"
