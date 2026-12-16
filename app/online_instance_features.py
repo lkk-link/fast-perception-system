@@ -20,9 +20,16 @@ class InstanceFeatureCapture:
         meta = backbone.backbone_meta()
         self.grid_size = tuple(int(v) for v in meta['grid_size'])
         if self.grid_size != PATCH_GRID:
-            raise ValueError('Appearance pooling requires the 24x32 inference grid')
-        # 16x16 inference pixels cover exactly 20x20 original pixels per patch.
-        self.pool_kernel = tuple(size // cells for size, cells in zip(FRAME_HW, self.grid_size))
+            raise ValueError(f'Appearance pooling requires inference grid {PATCH_GRID}')
+        height, width = FRAME_HW
+        gh, gw = self.grid_size
+        self.pool_height = height // gh
+        # Patch rows cover 24 pixels each. Columns cover 640/26 pixels, so
+        # split pixels at fractional boundaries in units of 1/gw pixels.
+        pixel_left = torch.arange(width)[:, None] * gw
+        patch_left = torch.arange(gw) * width
+        overlap = torch.minimum(pixel_left + gw, patch_left + width) - torch.maximum(pixel_left, patch_left)
+        self.column_weights = overlap.clamp_min(0).float() / width
         self.n_prefix = int(meta['n_prefix_tokens'])
         if int(backbone.embed_dim) != DESCRIPTOR_DIM:
             raise ValueError('Selected Large encoder no longer has1024 channels')
@@ -52,6 +59,7 @@ class InstanceFeatureCapture:
             raise ValueError('Appearance pooling requires the original 480x640 frame grid')
         if batch['depth'].shape != (1, 1, *FRAME_HW):
             raise ValueError('Appearance depth grid differs from the original frame')
+        self.column_weights = self.column_weights.to(device=batch['rgb'].device)
 
     def finish(self, predicted, semantic_valid, frame):
         if self.calls != 1 or self.features is None:
@@ -77,8 +85,9 @@ class InstanceFeatureCapture:
             item['descriptor_valid'] = False
             if not item['is_thing'] or item['valid_pixels'] < 16:
                 continue
-            weights = F.avg_pool2d(torch.as_tensor(mask == identifier, device=features.device,
-                dtype=torch.float32)[None, None], kernel_size=self.pool_kernel)[0, 0]
+            pixels = torch.as_tensor(mask == identifier, device=features.device, dtype=torch.float32)
+            row_averages = F.avg_pool2d(pixels[None, None], kernel_size=(self.pool_height, 1))[0, 0]
+            weights = row_averages @ self.column_weights
             value = (features*weights[..., None]).sum((0, 1))/weights.sum().clamp_min(1e-12)
             norm = torch.linalg.vector_norm(value)
             if not torch.isfinite(value).all() or float(norm) <= 1e-12:

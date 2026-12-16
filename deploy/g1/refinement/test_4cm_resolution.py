@@ -10,7 +10,7 @@ import sys
 from textwrap import dedent
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
@@ -20,12 +20,127 @@ sys.path.insert(0, str(ROOT / 'app'))
 sys.path.insert(0, str(ROOT / 'deploy/g1/app'))
 
 from batched_instance_evidence import _REPLACEMENTS
+from irsa_frame import FRAME_HW, INFERENCE_HW, PATCH_GRID, IRSAFrameModel, configure_backbone_grid
 from map_cube import DEFAULT_SIDE_CELLS, VOXEL_SIZE_M, camera_cube, side_cells, validate_cube
+from online_instance_features import InstanceFeatureCapture
+from online_irsa import DESCRIPTOR_DIM
 from online_instances import OnlineInstances
 from online_semantic_state import OnlineSemanticState
 from refinement_options import add_options
 from rgbd_frame import RGBDFrame
 from ros2_wire import MAX_HEADER, MAX_MAP_PACKET
+
+
+class IRSAResolutionCheck(unittest.TestCase):
+    def test_frame_resize_and_restore(self):
+        self.assertEqual(FRAME_HW, (480, 640))
+        self.assertEqual(INFERENCE_HW, (320, 416))
+        columns = torch.arange(640, dtype=torch.float32)
+        batch = dict(rgb=columns.expand(1, 3, 480, 640), depth=columns.expand(1, 1, 480, 640),
+                     _applied_preprocessing=[[dict(type='Resize', new_height=480, new_width=640)]])
+        large_id = 2**40 + 17
+        scores = torch.zeros(1, 20, 320, 416)
+        scores[0, 2, :, 1:] = 3
+        scores[0, 5, :, 1:] = 1
+        panoptic = torch.full((1, 320, 416), large_id, dtype=torch.long)
+        panoptic[..., 0] = 0
+        model = Mock(return_value=dict(token_semantic_dense_softmax_scores_fullres=scores,
+                                       token_semantic_dense_idx_fullres=scores.argmax(1),
+                                       token_panoptic_segmentation=panoptic))
+        prediction = IRSAFrameModel.predict(SimpleNamespace(model=model), batch)
+        downsized, = model.call_args.args
+        self.assertEqual(model.call_args.kwargs, {'do_postprocessing': True})
+        for key, channels in (('rgb', 3), ('depth', 1)):
+            self.assertEqual(downsized[key].shape, (1, channels, 320, 416))
+            self.assertIs(downsized[key + '_fullres'], downsized[key])
+        self.assertAlmostEqual(downsized['rgb'][0, 0, 0, 0].item(), 0.5 * 640 / 416 - 0.5)
+        self.assertEqual(downsized['depth'][0, 0, 0, :3].tolist(), [0, 2, 3])
+        resize, = downsized['_applied_preprocessing'][0]
+        self.assertEqual((resize['new_height'], resize['new_width']), (320, 416))
+        self.assertEqual(resize['valid_region_slice_y'], slice(0, 320))
+        self.assertEqual(resize['valid_region_slice_x'], slice(0, 416))
+
+        probability = prediction['token_semantic_dense_softmax_scores_fullres']
+        valid = prediction['token_semantic_dense_valid_fullres']
+        self.assertEqual(probability.shape, (1, 20, 480, 640))
+        self.assertFalse(valid[..., 0].any())
+        self.assertTrue(valid[..., 1:].all())
+        torch.testing.assert_close(probability.sum(1), valid.float())
+        self.assertTrue((prediction['token_semantic_dense_idx_fullres'][valid] == 2).all())
+        torch.testing.assert_close(probability[0, [2, 5], 479, 639], torch.tensor([.75, .25]))
+        restored = prediction['token_panoptic_segmentation_fullres']
+        self.assertEqual(restored.shape, (1, 480, 640))
+        self.assertEqual(restored.dtype, torch.long)
+        self.assertTrue((restored[..., :2] == 0).all())
+        self.assertTrue((restored[..., 2:] == large_id).all())
+
+    def test_backbone_grid_and_rope_contract(self):
+        self.assertEqual(PATCH_GRID, (20, 26))
+        for dynamic in (True, False):
+            with self.subTest(dynamic=dynamic):
+                grid = (30, 40)
+                rope = SimpleNamespace(feat_shape=grid, pos_embed_cached=torch.zeros(1200, 8),
+                                       get_embed=Mock(side_effect=lambda shape: torch.zeros(np.prod(shape), 8)))
+                eva = SimpleNamespace(rope=rope, dynamic_img_size=dynamic,
+                                      patch_embed=SimpleNamespace(flatten=False, output_fmt='NHWC'))
+
+                def set_input_size(height, width, *, patch_height, patch_width):
+                    nonlocal grid
+                    grid = (height // patch_height, width // patch_width)
+                    if not dynamic:
+                        rope.feat_shape = grid
+                        rope.pos_embed_cached = torch.zeros(np.prod(grid), 8)
+
+                backbone = SimpleNamespace(model=eva, set_input_size=Mock(side_effect=set_input_size),
+                                           backbone_meta=lambda: dict(grid_size=grid, patch_size=(16, 16)))
+                for _ in range(2):
+                    configure_backbone_grid(backbone)
+                    self.assertEqual(grid, (20, 26))
+                    backbone.set_input_size.assert_called_with(320, 416, patch_height=16, patch_width=16)
+                if dynamic:
+                    self.assertEqual(rope.get_embed.call_count, 2)
+                    rope.get_embed.assert_called_with(shape=(20, 26))
+                    rope.get_embed.side_effect = None
+                    rope.get_embed.return_value = torch.zeros(1200, 8)
+                else:
+                    self.assertEqual(rope.pos_embed_cached.shape[0], 520)
+                    backbone.set_input_size.side_effect = None
+                    rope.pos_embed_cached = torch.zeros(1200, 8)
+                with self.assertRaisesRegex(ValueError, 'image token count'):
+                    configure_backbone_grid(backbone)
+
+    def test_instance_pooling_splits_boundary_pixels_and_covers_full_width(self):
+        labels = [SimpleNamespace(class_name='void', is_thing=False),
+                  SimpleNamespace(class_name='chair', is_thing=True)]
+        backbone = SimpleNamespace(embed_dim=DESCRIPTOR_DIM,
+                                   backbone_meta=lambda: dict(grid_size=(20, 26), n_prefix_tokens=1))
+        encoder = Mock()
+        adapter = SimpleNamespace(model=SimpleNamespace(token_query_modality='rgbd', encoder=encoder,
+                                                        _encoder_backbone_refs={'rgbd': backbone}),
+                                  config=SimpleNamespace(semantic_label_list=labels), max_instances=100,
+                                  delta_metadata={'backbone_name': 'synthetic'})
+        capture = InstanceFeatureCapture(adapter)
+        self.addCleanup(capture.close)
+        frame = SimpleNamespace(depth_m=np.ones((480, 640)), rgb_valid=np.ones((480, 640), dtype=bool))
+        capture.begin(frame, dict(rgb=torch.zeros(1, 3, 480, 640), depth=torch.ones(1, 1, 480, 640)))
+        tokens = torch.zeros(1, 521, DESCRIPTOR_DIM)
+        tokens[0, 1, 0] = 1
+        tokens[0, 2, 1] = 1
+        tokens[0, 1 + 26 + 25, 2] = 1
+        hook, = encoder.register_forward_hook.call_args.args
+        hook(None, None, ({'rgbd': tokens}, None, None))
+        panoptic = torch.zeros(1, 480, 640, dtype=torch.long)
+        panoptic[0, :24, 24] = 100
+        panoptic[0, 24:48, 639] = 100
+        predicted = dict(token_panoptic_segmentation_fullres=panoptic,
+                         token_panoptic_score_dicts=[{100: 1.0}], token_panoptic_query_dicts=[{100: 0}])
+        mask, segments, descriptors = capture.finish(predicted, torch.ones(480, 640, dtype=torch.bool), frame)
+        self.assertEqual(capture.metadata['patch_grid_hw'], [20, 26])
+        self.assertEqual(segments[0]['valid_pixels'], 48)
+        self.assertEqual(int(mask.sum()), 48)
+        expected = np.zeros(DESCRIPTOR_DIM, dtype=np.float32)
+        expected[:3] = [16, 10, 26]
+        np.testing.assert_allclose(descriptors[1], expected / np.linalg.norm(expected), rtol=1e-6)
 
 
 class ResolutionCheck(unittest.TestCase):

@@ -10,7 +10,7 @@ import torch.nn.functional as F
 
 
 FRAME_HW = (480, 640)
-INFERENCE_HW = (384, 512)
+INFERENCE_HW = (320, 416)
 PATCH_HW = (16, 16)
 PATCH_GRID = tuple(size // patch for size, patch in zip(INFERENCE_HW, PATCH_HW))
 
@@ -34,7 +34,7 @@ def configure_backbone_grid(backbone):
     # NICR delegates to timm EVA.set_input_size for patch and decoder grid metadata.
     backbone.set_input_size(*INFERENCE_HW, patch_height=PATCH_HW[0], patch_width=PATCH_HW[1])
     if tuple(backbone.backbone_meta()['grid_size']) != PATCH_GRID:
-        raise ValueError('IRSAFormer backbone did not adopt the 24x32 patch grid')
+        raise ValueError(f'IRSAFormer backbone did not adopt patch grid {PATCH_GRID}')
     eva = backbone.model
     rope = eva.rope
     if rope is None:
@@ -75,7 +75,7 @@ def restore_frame_prediction(predicted):
     scores = predicted['token_semantic_dense_softmax_scores_fullres']
     panoptic = predicted['token_panoptic_segmentation']
     if scores.shape != (1, 20, *INFERENCE_HW) or panoptic.shape != (1, *INFERENCE_HW):
-        raise ValueError('IRSA postprocessing must return the 384x512 inference canvas')
+        raise ValueError(f'IRSA postprocessing must return inference canvas {INFERENCE_HW}')
     probability, valid = normalize_semantic_scores(scores)
     semantic_index = predicted['token_semantic_dense_idx_fullres'].long()
     in_range = (semantic_index >= 0) & (semantic_index < probability.shape[1])
