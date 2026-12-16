@@ -2,10 +2,13 @@
 import numpy as np
 import torch
 
-from irsa_frame import FRAME_HW, INFERENCE_HW, NATIVE_GRID, PATCH_HW
+from irsa_frame import FRAME_HW, INFERENCE_HW, MEDIUM_HW, NATIVE_GRID, PATCH_HW
 
 
 DEFAULT_MODE = 'map_certified'
+LOW_RES = {'320x416': INFERENCE_HW, '384x512': MEDIUM_HW}
+UNIFORM = {'dense_480': FRAME_HW, 'uniform_384': MEDIUM_HW, 'uniform_320': INFERENCE_HW}
+MODES = ('map_certified', 'fixed_interval', *UNIFORM)
 
 
 def _block_code(blocks):
@@ -40,15 +43,16 @@ class MapProbe:
 
     def _lookup(self, state, keys):
         # OnlineSemanticState.addresses does a host round trip for allocation.
-        # Read its append-only GPU block table instead. Slots survive growth,
-        # tensor views do not. Every gather, including misses, has a safe ID.
+        # Rebuild even on equal-length block replacement in rolling mode.
         n = len(state.block_keys)
         if not n:
             return torch.zeros_like(keys[:, 0]), torch.zeros_like(keys[:, 0], dtype=torch.bool)
         blocks = state._gpu_block_keys[:n]
-        if n != self.index_size:
+        revision = getattr(state, 'slot_revision', 0)
+        if n != self.index_size or revision != getattr(self, 'index_revision', 0):
             self.codes, self.slots = _block_code(blocks).sort()
             self.index_size = n
+            self.index_revision = revision
         block = keys >> 3
         pos = torch.searchsorted(self.codes, _block_code(block)).clamp_max_(n - 1)
         slots = self.slots.index_select(0, pos)
@@ -134,9 +138,15 @@ class MCAMR:
     EARLY, DEADLINE = 20, 28
     MAX_GAP = 8
 
-    def __init__(self, device, mode=DEFAULT_MODE):
-        if mode not in ('map_certified', 'fixed_interval'):
+    def __init__(self, device, mode=DEFAULT_MODE, low_res='320x416', *, fixed_high_frames=None):
+        if mode not in MODES:
             raise ValueError(f'Unknown MC-AMR mode {mode!r}')
+        if low_res not in LOW_RES:
+            raise ValueError(f'Unknown low resolution {low_res!r}')
+        if fixed_high_frames is not None and mode != 'fixed_interval':
+            raise ValueError('Fixed budget applies only to fixed_interval')
+        self.low_hw = LOW_RES[low_res]
+        self.fixed_high_frames = fixed_high_frames
         self.mode = mode
         self.probe = MapProbe(device) if mode == 'map_certified' else None
         self.frames = self.high = self.credit = self.lows = self.probes = 0
@@ -163,8 +173,11 @@ class MCAMR:
 
     def choose(self):
         """Called only after IRSADirect's existing pre-forward CUDA fence."""
-        if self.probe is None:
-            native = self.frames % 4 == 0
+        if self.mode in UNIFORM:
+            native = self.mode == 'dense_480'
+        elif self.probe is None:
+            native = (self.frames % 4 == 0 if self.fixed_high_frames is None
+                      else self.frames in self.fixed_high_frames)
         elif self.frames == 0:
             native = True
         else:
@@ -189,7 +202,7 @@ class MCAMR:
         # Evidence mass only. Each observation still counts as one frame.
         self.weight = 2. if native else 1.
         self.lows = 0 if native else self.lows + 1
-        return FRAME_HW if native else INFERENCE_HW
+        return UNIFORM.get(self.mode, FRAME_HW if native else self.low_hw)
 
     def summary(self):
         stats = dict(mode=self.mode, high=self.high, low=self.frames - self.high,

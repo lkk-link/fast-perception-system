@@ -26,7 +26,7 @@ def input_binding(frame):
 
 
 class IRSADirect:
-    def __init__(self, run, shape=(480, 640), root=ROOT, *, instances=False):
+    def __init__(self, run, shape=(480, 640), root=ROOT, *, instances=False, probe_k300=False):
         import torch
         from irsa_frame import IRSAFrameModel
 
@@ -38,11 +38,14 @@ class IRSADirect:
         self.exit_code, self.forced_termination = None, False
         self.device = torch.cuda.current_device()
         self.rng_state, self.feature_capture, self.model = None, None, None
+        self.k300 = None
         self.log = (self.run/'irsa_direct.log').open('x')
         started = time.perf_counter()
         try:
             with self._isolated_rng(), contextlib.redirect_stdout(self.log):
                 self.model = IRSAFrameModel(self.root)
+                if probe_k300:
+                    self.enable_k300()
                 self.model_files = self.model.model_files
                 if self.instances_enabled:
                     from online_instance_features import InstanceFeatureCapture
@@ -69,6 +72,11 @@ class IRSADirect:
         except BaseException:
             self.close()
             raise
+
+    def enable_k300(self):
+        from probe_k300 import ProbeK300
+        if self.k300 is None:
+            self.k300 = ProbeK300(self.model.model)
 
     @contextlib.contextmanager
     def _isolated_rng(self):
@@ -117,6 +125,9 @@ class IRSADirect:
                 message.update(inference_hw=hw, evidence_weight=amr.weight)
                 self.metadata['mc_amr'] = amr.summary()
                 predicted = self.model.predict(batch, inference_hw=hw)
+            timer = getattr(self, 'stage_timer', None)
+            if timer is not None:
+                timer.mark(4)
             torch.cuda.synchronize()
             model_s = time.perf_counter()-tick
             probability = predicted['token_semantic_dense_softmax_scores_fullres']
@@ -147,6 +158,9 @@ class IRSADirect:
         return probability_out, valid_out, reply
 
     def close(self):
+        if getattr(self, 'k300', None) is not None:
+            self.k300.close()
+            self.k300 = None
         if self.feature_capture is not None:
             self.feature_capture.close()
             self.feature_capture = None

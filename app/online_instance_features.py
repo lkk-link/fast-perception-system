@@ -7,7 +7,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from irsa_frame import FRAME_HW, NATIVE_GRID, PATCH_GRID, instance_map, token_backbone
+from irsa_frame import FRAME_HW, MEDIUM_GRID, NATIVE_GRID, PATCH_GRID, instance_map, token_backbone
 from online_irsa import DESCRIPTOR_DIM, INSTANCE_CAPACITY
 
 
@@ -30,6 +30,8 @@ class InstanceFeatureCapture:
         meta = backbone.backbone_meta()
         self.grid_size = tuple(int(v) for v in meta['grid_size'])
         self._weights = {grid: _column_weights(grid[1]) for grid in (PATCH_GRID, NATIVE_GRID)}
+        if self.grid_size == MEDIUM_GRID:
+            self._weights[MEDIUM_GRID] = _column_weights(MEDIUM_GRID[1])
         if self.grid_size not in self._weights:
             raise ValueError(f'Unexpected appearance grid {self.grid_size}')
         self.n_prefix = int(meta['n_prefix_tokens'])
@@ -55,6 +57,8 @@ class InstanceFeatureCapture:
         if meta is None:
             meta = self.backbone.backbone_meta()
         self.grid_size = tuple(meta['grid_size'])
+        if self.grid_size == MEDIUM_GRID and MEDIUM_GRID not in self._weights:
+            self._weights[MEDIUM_GRID] = _column_weights(MEDIUM_GRID[1]).to(tokens.device)
         if self.grid_size not in self._weights or int(meta['n_prefix_tokens']) != self.n_prefix:
             raise ValueError('Unexpected IRSA encoder grid or prefix count')
         self.metadata['patch_grid_hw'] = list(self.grid_size)
@@ -76,6 +80,8 @@ class InstanceFeatureCapture:
     def finish(self, predicted, semantic_valid, frame):
         if self.calls != 1 or self.features is None:
             raise RuntimeError('Expected exactly one encoder forward for this frame')
+        if getattr(self, 'check_finite', False) and not torch.isfinite(self.features).all():
+            raise ValueError('Non-finite encoder features')
         panoptic = predicted['token_panoptic_segmentation_fullres'][0].cpu().numpy()
         if panoptic.shape != frame.depth_m.shape:
             raise ValueError('Panoptic frame grid differs from the RGB-D frame')

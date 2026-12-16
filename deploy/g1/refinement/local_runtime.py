@@ -395,7 +395,7 @@ class LocalRefinement:
 
             install(mapping, reuse_image=self.options.reuse_feature_image)
             self.native_feature_inputs_installed = True
-        if self.options.recycle_native_features:
+        if self.options.recycle_native_features and getattr(mapping, 'rolling', None) is None:
             self.recycled_feature_blocks += torch.ops.fast_perception_feature_pool.recycle_feature_blocks(
                 mapping.mapper.get_c_mapper(), 0)
 

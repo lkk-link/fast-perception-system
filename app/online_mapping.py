@@ -19,7 +19,7 @@ from online_semantic_state import OnlineSemanticState
 
 class OnlineMapping:
     def __init__(self, voxel_size=VOXEL_SIZE_M, device='cuda', policy_config=None, cache_adapter_path=None,
-                 local_adaptation=False):
+                 local_adaptation=False, rolling_main_map=False):
         self.device = torch.device(device)
         if self.device.type != 'cuda':
             raise ValueError('Native online mapping requires CUDA')
@@ -39,7 +39,14 @@ class OnlineMapping:
             library_sha256=hashlib.sha256(self.cache_adapter_path.read_bytes()).hexdigest(),
             source_sha256=hashlib.sha256(self.cache_adapter_path.with_name('cache_adapter.cu').read_bytes()).hexdigest(),
             clearing_policy='Per-depth-frame raycasting cache reset; shared object and plane caches preserved')
-        self.state = OnlineSemanticState(self.voxel_size, self.device)
+        self.rolling = None
+        if rolling_main_map:
+            from project_paths import ROOT
+            from rolling_main_map import RollingState
+            self.state = self.rolling = RollingState(self.voxel_size, self.device)
+            self.rolling.load_native(ROOT)
+        else:
+            self.state = OnlineSemanticState(self.voxel_size, self.device)
         self.amr = None
         self._local = torch.cartesian_prod(*[torch.arange(8, device=self.device)]*3)
         self._block_array, self._block_count = np.empty((0, 3), np.int32), 0
@@ -188,6 +195,9 @@ class OnlineMapping:
             block_keys = torch.stack(indices).to(device=self.device, dtype=torch.int64)
             candidate_keys = (block_keys[:, None]*8+self._local[None]).reshape(-1, 3)
             written = values[:, -1] > 0
+            if getattr(self, 'rolling', None) is not None:
+                inside = self.rolling.inside(block_keys.double(), pose[:3, 3].double())
+                written.view(-1, 512).logical_and_(inside[:, None])
             candidate_keys, raw = candidate_keys[written], values[written, :20].float()
         else:
             candidate_keys = torch.empty((0, 3), dtype=torch.int64, device=self.device)

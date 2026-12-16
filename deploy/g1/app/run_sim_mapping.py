@@ -1,6 +1,7 @@
 """Build a map from complete RGB-D frame packets received over the local gateway."""
 import argparse
 import json
+import os
 from pathlib import Path
 import socket
 import threading
@@ -13,7 +14,7 @@ import torch
 from online_irsa_direct import IRSADirect
 from online_mapping import OnlineMapping
 from online_instances import OnlineInstances
-from mc_amr import DEFAULT_MODE, MCAMR
+from mc_amr import DEFAULT_MODE, LOW_RES, MODES, MCAMR
 from paced_stream import LatestSlot, arrays_digest, receive_frames, validate
 from map_cube import DEFAULT_SIDE_CELLS, VOXEL_SIZE_M, camera_cube, side_cells
 from ros2_wire import MAX_MAP_PACKET, encode, send_packet
@@ -25,11 +26,15 @@ from project_paths import ROOT, online_adapter_path
 
 def update(mapping, instances, worker, frame, refinement=None):
     started = time.perf_counter()
+    rolling = getattr(mapping, 'rolling', None)
+    if rolling is not None and rolling.move(frame.T_map_camera[:3, 3], instances):
+        mapping._block_count = 0
     # The evaluator reuses one IRSA worker across scenes, but creates a new
     # mapping for each. Never carry depth, sparse indices or credit across maps.
     if mapping.amr is None:
         mode = getattr(refinement.options, 'amr_mode', DEFAULT_MODE) if refinement is not None else DEFAULT_MODE
-        mapping.amr = MCAMR(mapping.device, mode)
+        low = getattr(refinement.options, 'low_res', '320x416') if refinement is not None else '320x416'
+        mapping.amr = MCAMR(mapping.device, mode, low)
     amr = mapping.amr
     amr.enqueue(frame, mapping.state, instances, mapping.policy.config['max_depth_m'])
     if refinement is None:
@@ -40,6 +45,10 @@ def update(mapping, instances, worker, frame, refinement=None):
         refinement.before_mapping(mapping)
     irsa_s = time.perf_counter()-started
     stats = mapping.update(frame, probability, valid, instance_trace=True)
+    if rolling is not None:
+        rolling.finish_native(mapping.mapper)
+        if refinement is not None:
+            refinement.recycled_feature_blocks = rolling.recycled
     item = worker.instance_output
     started = time.perf_counter()
     projection = stats.pop('instance_projection')
@@ -48,6 +57,14 @@ def update(mapping, instances, worker, frame, refinement=None):
     if refinement is not None:
         refinement.advance(frame, mapping, instances, projection)
     torch.cuda.synchronize()
+    if rolling is not None and (amr.frames == 1 or amr.frames % 100 == 0):
+        from rolling_main_map import evidence_mib, LIMIT_MIB
+        size = evidence_mib(rolling, instances)
+        stats['evidence_pool_mib'] = size
+        print(json.dumps(dict(frame_count=amr.frames, evidence_pool_mib=size,
+                              live_blocks=len(rolling.block_keys), evicted=rolling.evicted)), flush=True)
+        if size > LIMIT_MIB:
+            raise MemoryError(f'Rolling evidence pool {size} MiB exceeds {LIMIT_MIB} MiB')
     return stats, inference, irsa_s, time.perf_counter()-started
 
 
@@ -55,7 +72,7 @@ def add_local_defaults(add_options):
     parser = argparse.ArgumentParser(add_help=False)
     add_options(parser)
     # Both profile readers validate keys against these defaults. Older profiles used the fine TSDF.
-    parser.set_defaults(fine_geometry=True, amr_mode=DEFAULT_MODE)
+    parser.set_defaults(fine_geometry=True, amr_mode=DEFAULT_MODE, low_res='320x416')
     return parser.parse_args([])
 
 
@@ -71,7 +88,7 @@ def load_local_profile(path):
 def run(args):
     output = args.run
     mapping = OnlineMapping(cache_adapter_path=online_adapter_path(),
-                            local_adaptation=True)
+                            local_adaptation=True, rolling_main_map=args.rolling_main_map)
     if mapping.voxel_size != VOXEL_SIZE_M:
         raise ValueError(f'G1 cube publishing requires a {VOXEL_SIZE_M:g} m base voxel size')
     instances = OnlineInstances(mapping.state, measured_shape=True)
@@ -87,10 +104,16 @@ def run(args):
             if time.monotonic() > deadline: raise TimeoutError('ROS2 gateway socket unavailable')
             time.sleep(.02)
         connection.connect(str(output/'bridge.sock'))
-        worker = IRSADirect(output, (480, 640), instances=True)
+        options = load_local_profile(args.local_profile) if args.local_profile is not None else None
+        mode = args.amr_mode or getattr(options, 'amr_mode', DEFAULT_MODE)
+        low = args.low_res or getattr(options, 'low_res', '320x416')
+        mapping.amr = MCAMR(mapping.device, mode, low)
+        if args.probe_k300 and mode not in ('dense_480', 'uniform_384'):
+            raise ValueError('Use --probe-k300 with dense_480 or uniform_384')
+        worker = IRSADirect(output, (480, 640), instances=True, probe_k300=args.probe_k300)
         if args.local_profile is not None:
             from local_runtime import LocalRefinement
-            refinement = LocalRefinement(output, mapping.device, load_local_profile(args.local_profile))
+            refinement = LocalRefinement(output, mapping.device, options)
             refinement.start_pipeline(instances)
         receiver = threading.Thread(target=receive_frames, args=(connection, slot, output, input_result))
         receiver.start()
@@ -179,6 +202,11 @@ if __name__ == '__main__':
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--frames', type=int, required=True)
     parser.add_argument('--local-profile', type=Path)
+    parser.add_argument('--rolling-main-map', action=argparse.BooleanOptionalAction,
+                        default=os.environ.get('G1_ROLLING_MAIN_MAP') == '1')
+    parser.add_argument('--low-res', '--low_res', choices=LOW_RES)
+    parser.add_argument('--amr-mode', '--amr_mode', choices=MODES)
+    parser.add_argument('--probe-k300', '--probe_k300', action='store_true')
     parser.add_argument('--skip-input-audit', action='store_true')
     parser.add_argument('--publish-side-m', type=side_cells, dest='publish_side_cells', metavar='METERS',
                         default=DEFAULT_SIDE_CELLS,
@@ -186,6 +214,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not args.run.resolve().is_relative_to(ROOT/'runs') or not args.run.is_dir() or args.frames < 1:
         parser.error('Use a fresh personal run and a positive frame count')
+    if args.rolling_main_map and args.publish_side_cells > DEFAULT_SIDE_CELLS:
+        parser.error('Rolling main map supports publication up to 3 m')
     try: run(args)
     except BaseException:
         (args.run/'worker.failure.txt').write_text(traceback.format_exc())

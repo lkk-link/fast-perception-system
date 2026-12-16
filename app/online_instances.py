@@ -441,6 +441,8 @@ class OnlineInstances:
             last_timestamp_ns=np.int64(-1 if self._last_timestamp_ns is None else self._last_timestamp_ns),
             last_frame_id=np.asarray(self._last_frame_id or ''))
         if self.measured_shape: result['measured_shape'] = np.bool_(True)
+        if hasattr(self.semantic_state, 'slot_revision'):
+            result['rolling_catalog'] = np.bool_(True)
         return result
 
     @classmethod
@@ -465,7 +467,12 @@ class OnlineInstances:
             getattr(result, name)[:used] = torch.as_tensor(value, device=result.device)
         labels = result.candidate_ids[:used]
         if labels.numel() and int(labels.max()) >= result.next_id: raise ValueError('Instance checkpoint has unknown ID')
-        if set(result.objects) != set(range(1, result.next_id)): raise ValueError('Instance ID history is not contiguous')
+        if 'rolling_catalog' in data and bool(np.asarray(data['rolling_catalog']).item()):
+            live = set(labels.unique().tolist()) - {0}
+            if not live <= result.objects.keys() or any(i <= 0 or i >= result.next_id for i in result.objects):
+                raise ValueError('Invalid rolling instance catalog')
+        elif set(result.objects) != set(range(1, result.next_id)):
+            raise ValueError('Instance ID history is not contiguous')
         counts = result.candidate_counts[:used]
         if ((labels == 0) != (counts == 0)).any(): raise ValueError('Candidate ID/count validity differs')
         if any(((labels[:, a] == labels[:, b]) & (labels[:, a] > 0)).any()

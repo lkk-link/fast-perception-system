@@ -11,8 +11,10 @@ import torch.nn.functional as F
 
 FRAME_HW = (480, 640)
 INFERENCE_HW = (320, 416)
+MEDIUM_HW = (384, 512)
 PATCH_HW = (16, 16)
 PATCH_GRID = tuple(size // patch for size, patch in zip(INFERENCE_HW, PATCH_HW))
+MEDIUM_GRID = tuple(size // patch for size, patch in zip(MEDIUM_HW, PATCH_HW))
 NATIVE_GRID = tuple(size // patch for size, patch in zip(FRAME_HW, PATCH_HW))
 
 
@@ -41,9 +43,9 @@ def token_backbone(model):
 
 
 def configure_backbone_grid(backbone, hw=INFERENCE_HW, *, dynamic_rope=None):
-    if hw not in (INFERENCE_HW, FRAME_HW):
+    if hw not in (INFERENCE_HW, MEDIUM_HW, FRAME_HW):
         raise ValueError(f'Unsupported IRSA canvas {hw}')
-    grid = PATCH_GRID if hw == INFERENCE_HW else NATIVE_GRID
+    grid = tuple(size // patch for size, patch in zip(hw, PATCH_HW))
     if tuple(backbone.backbone_meta()['patch_size']) != PATCH_HW:
         raise ValueError('Expected the DINOv3 patch16 backbone')
     # NICR 8081d3f: TokenEncoder creates fresh per-forward stage state. Both
@@ -97,16 +99,16 @@ def configure_backbone_grid(backbone, hw=INFERENCE_HW, *, dynamic_rope=None):
         backbone._rope = embedding
 
 
-def resize_inference_batch(batch):
+def resize_inference_batch(batch, hw=INFERENCE_HW):
     rgb, depth = batch['rgb'], batch['depth']
     if rgb.shape != (1, 3, *FRAME_HW) or depth.shape != (1, 1, *FRAME_HW):
         raise ValueError('IRSA input must be one 480x640 RGB-D frame')
-    rgb = F.interpolate(rgb, size=INFERENCE_HW, mode='bilinear', align_corners=False)
-    depth = F.interpolate(depth, size=INFERENCE_HW, mode='nearest-exact')
+    rgb = F.interpolate(rgb, size=hw, mode='bilinear', align_corners=False)
+    depth = F.interpolate(depth, size=hw, mode='nearest-exact')
 
     # Upstream no-GT postprocessing uses these copies for shape and reads the
     # valid crop from Resize metadata. Give it the unpadded inference canvas.
-    h, w = INFERENCE_HW
+    h, w = hw
     preprocessing, = batch['_applied_preprocessing']
     preprocessing = [dict(step, new_height=h, new_width=w,
                           valid_region_slice_y=slice(0, h), valid_region_slice_x=slice(0, w))
@@ -140,7 +142,7 @@ def restore_frame_prediction(predicted, hw=INFERENCE_HW):
 
     # Integer pixel-center nearest neighbor, matching nearest-exact without casting IDs.
     h, w = FRAME_HW
-    src_h, src_w = INFERENCE_HW
+    src_h, src_w = hw
     rows = ((2*torch.arange(h, device=panoptic.device) + 1)*src_h) // (2*h)
     cols = ((2*torch.arange(w, device=panoptic.device) + 1)*src_w) // (2*w)
     panoptic = panoptic.index_select(-2, rows).index_select(-1, cols)
@@ -268,7 +270,7 @@ class IRSAFrameModel:
             configure_backbone_grid(token_backbone(self.model), inference_hw,
                                     dynamic_rope=getattr(self, 'dynamic_rope', None))
             self.inference_hw = inference_hw
-        inputs = batch if inference_hw == FRAME_HW else resize_inference_batch(batch)
+        inputs = batch if inference_hw == FRAME_HW else resize_inference_batch(batch, inference_hw)
         return restore_frame_prediction(self.model(inputs, do_postprocessing=True), inference_hw)
 
 
