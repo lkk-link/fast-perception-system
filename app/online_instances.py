@@ -257,6 +257,7 @@ class OnlineInstances:
         local_ids = torch.zeros(len(keys), dtype=torch.int64, device=self.device)
         local_ids[inside] = mask[xy[inside, 1], xy[inside, 0]].long()
         observations, pending = [], []
+        evidence, claims = [], {}
         for local_id in sorted(present):
             selected = torch.nonzero(local_ids == local_id, as_tuple=True)[0]
             points = (self._measured_points(frame, mask, local_id, depth, shape_reliable, K, pose)
@@ -292,12 +293,27 @@ class OnlineInstances:
             elif first > 0:
                 best, reason = self._weak_association(best, top.values, labels, descriptor, records[local_id])
             else: best = 0
+            # Before division by len(selected), score already holds M(l,g) for every ID.
+            evidence.append(score)
+            if best > 0:
+                claims.setdefault(best, []).append(len(observations))
             observations.append(dict(local_id=local_id, selected=selected, points=points,
                 descriptor=descriptor, global_id=best, reason=reason, score=first))
 
+        # Gate only competing forward matches, using all valid masks for the reverse vote.
+        contested = [g for g, rows in claims.items() if len(rows) > 1]
+        if contested:
+            columns = torch.stack(evidence)[:, contested]
+            strongest, winners = columns.max(0)
+            winners = winners.masked_fill(strongest / columns.sum(0) < .60, -1)
+            for g, winner in zip(contested, winners.tolist()):
+                for row in claims[g]:
+                    if row != winner:
+                        observations[row].update(global_id=-1, reason='reverse_geometry_conflict')
+
         associations, used, created, recovered = pending, set(), [], []
         written_keys, written_ids, rescaled_keys = [], [], []
-        # Strongest observation claims an old ID first; a second mask is kept pending.
+        # Preserve the original order for recovery and new IDs.
         for item in sorted(observations, key=lambda x: (-x['score'], x['local_id'])):
             identifier, reason = item['global_id'], item['reason']
             if identifier in used:
