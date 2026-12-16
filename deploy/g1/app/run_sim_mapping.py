@@ -54,7 +54,7 @@ def run(args):
     mapping = OnlineMapping(cache_adapter_path=online_adapter_path(),
                             local_adaptation=True)
     if mapping.voxel_size != VOXEL_SIZE_M:
-        raise ValueError('G1 cube publishing requires the 5 cm base map')
+        raise ValueError(f'G1 cube publishing requires a {VOXEL_SIZE_M:g} m base voxel size')
     instances = OnlineInstances(mapping.state, measured_shape=True)
     refinement = None
     worker, receiver, connection = None, None, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -166,7 +166,8 @@ if __name__ == '__main__':
     parser.add_argument('--local-profile', type=Path)
     parser.add_argument('--skip-input-audit', action='store_true')
     parser.add_argument('--publish-side-m', type=side_cells, dest='publish_side_cells', metavar='METERS',
-                        default=DEFAULT_SIDE_CELLS, help='Map cube side in meters, 2–5 in 0.05 m steps (default: 3)')
+                        default=DEFAULT_SIDE_CELLS,
+                        help=f'Map cube side in meters, 2–5 in {VOXEL_SIZE_M:g} m steps (default: 3)')
     args = parser.parse_args()
     if not args.run.resolve().is_relative_to(ROOT/'runs') or not args.run.is_dir() or args.frames < 1:
         parser.error('Use a fresh personal run and a positive frame count')

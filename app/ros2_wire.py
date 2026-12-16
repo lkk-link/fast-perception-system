@@ -11,10 +11,12 @@ import sys
 
 import numpy as np
 
+from map_cube import MAX_SIDE_CELLS
+
 MAX_PACKET = 32 * 1024 * 1024
-MAX_MAP_PACKET = 128 * 1024 * 1024  # 100^3 voxels × 132 bytes, plus the header.
 MAX_HEADER = 256 * 1024
 _U32 = struct.Struct('<I')
+MAX_MAP_PACKET = MAX_SIDE_CELLS**3 * 132 + MAX_HEADER + _U32.size  # 132 bytes per map voxel.
 
 
 def _dtype(value):

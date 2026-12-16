@@ -12,12 +12,13 @@ from nvblox_torch.constants import constants
 from nvblox_torch.mapper import Mapper, QueryType
 from nvblox_torch.projective_integrator_types import ProjectiveIntegratorType as Type
 
+from map_cube import VOXEL_SIZE_M
 from online_clearing import ClearancePolicy
 from online_semantic_state import OnlineSemanticState
 
 
 class OnlineMapping:
-    def __init__(self, voxel_size=.05, device='cuda', policy_config=None, cache_adapter_path=None,
+    def __init__(self, voxel_size=VOXEL_SIZE_M, device='cuda', policy_config=None, cache_adapter_path=None,
                  local_adaptation=False):
         self.device = torch.device(device)
         if self.device.type != 'cuda':

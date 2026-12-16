@@ -16,6 +16,7 @@ from nvblox_torch.mapper import Mapper, QueryType
 from nvblox_torch.projective_integrator_types import ProjectiveIntegratorType as Type
 
 from local_overlay import LocalOverlay
+from map_cube import VOXEL_SIZE_M
 from refinement_config import CODE, ROLLING_LIBRARY, ROOT, model_options, sha
 OCCUPANCY_FIELDS = ('occupancy_state', 'occupancy_log_odds', 'occupancy_allocated', 'geometry_known')
 
@@ -129,13 +130,15 @@ class SharedNativeInputs:
 
 
 class FineGeometry:
-    def __init__(self, keep_radius, device):
+    def __init__(self, keep_radius, device, voxel_size):
         torch.ops.load_library(str(ROLLING_LIBRARY))
         self.mapper = Mapper([.025], [Type.TSDF])
         self.device, self.keep_radius = device, keep_radius
         self.previous_center = None
         self.frames = self.cleared_blocks = 0
-        self.offsets = torch.cartesian_prod(*[torch.tensor([.0125, .0375], device=device)] * 3)
+        self.voxel_size = voxel_size
+        axis_offsets = torch.tensor([.25, .75], dtype=torch.float32, device=device) * voxel_size
+        self.offsets = torch.cartesian_prod(axis_offsets, axis_offsets, axis_offsets)
 
     @torch.no_grad()
     def update(self, frame):
@@ -159,7 +162,7 @@ class FineGeometry:
         if not len(keys):
             empty = np.empty(0, bool), np.empty(0, bool)
             return empty if retention_margin_m is None else (*empty, np.empty(0, bool))
-        pos = torch.tensor(np.array(keys) * .05, dtype=torch.float32, device=self.device)
+        pos = torch.tensor(np.asarray(keys) * self.voxel_size, dtype=torch.float32, device=self.device)
         samples = (pos[:, None] + self.offsets[None]).reshape(-1, 3).contiguous()
         result = self.mapper.query_layer(QueryType.TSDF, samples, mapper_id=0).reshape(-1, 8, 2)
         known = result[..., 1] > 0
@@ -278,11 +281,13 @@ class LocalRefinement:
                                    or not isinstance(margin, (int, float))
                                    or not 0 <= options.surface_margin_m < margin <= .05):
             raise ValueError('Occupancy retention requires occupancy refinement and a margin above the surface margin, at most 0.05 m')
-        self.half_cells = round(options.radius_m / .05)
-        self.halo_cells = round(options.halo_m / .05)
-        if not 1 <= self.half_cells <= 30 or self.halo_cells < 0:
+        self.voxel_size = VOXEL_SIZE_M
+        max_half_cells = math.floor(1.5 / self.voxel_size)
+        self.half_cells = min(round(options.radius_m / self.voxel_size), max_half_cells)
+        self.halo_cells = round(options.halo_m / self.voxel_size)
+        if options.radius_m > 1.5 or self.half_cells < 1 or self.halo_cells < 0:
             raise ValueError('Require a core half-width at most 1.5 m and a nonnegative halo')
-        if options.keep_radius_m <= math.sqrt(3) * (self.half_cells + self.halo_cells) * .05 + .3:
+        if options.keep_radius_m <= math.sqrt(3) * (self.half_cells + self.halo_cells) * self.voxel_size + .3:
             raise ValueError('Keep radius must contain the core, halo and camera motion margin')
         if options.interval_seconds <= 0 or options.max_patch_age <= 0 or options.point_cap < 3:
             raise ValueError('Expected positive refinement limits')
@@ -295,7 +300,7 @@ class LocalRefinement:
             raise ValueError('PTv3 CPU option needs a resident worker and a positive thread count')
         if options.correct_weak_semantics and not options.fill_unknown_semantics:
             raise ValueError('Weak-label correction extends fill-only publication')
-        self.fine = FineGeometry(options.keep_radius_m, device)
+        self.fine = FineGeometry(options.keep_radius_m, device, self.voxel_size)
         self.overlay = LocalOverlay(max_age_ns=round(options.max_patch_age * 1e9),
                                     overwrite_conflicting_ids=options.overwrite_ids,
                                     correct_weak_semantics=options.correct_weak_semantics,
@@ -390,7 +395,7 @@ class LocalRefinement:
                 mapping.mapper.get_c_mapper(), 0)
 
     def bounds(self, frame):
-        center = np.floor(frame.T_map_camera[:3, 3].astype(np.float64) / .05).astype(np.int64)
+        center = np.floor(frame.T_map_camera[:3, 3].astype(np.float64) / self.voxel_size).astype(np.int64)
         return center - self.half_cells, center + self.half_cells
 
     def query(self, arrays, *, compare_semantics=False, mesh_control=None):

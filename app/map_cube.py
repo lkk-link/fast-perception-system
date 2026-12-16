@@ -1,21 +1,26 @@
-"""World-aligned 5 cm cube used by the G1 map publisher and readers."""
+"""World-aligned cube used by the G1 map publisher and readers."""
 import math
 
 import numpy as np
 
 
-VOXEL_SIZE_M = 0.05
-DEFAULT_SIDE_CELLS = 60
+VOXEL_SIZE_M = 0.04
+MIN_SIDE_M, MAX_SIDE_M = 2, 5
 
 
 def side_cells(value):
     meters = float(value)
-    if not 2 <= meters <= 5:
+    if not MIN_SIDE_M <= meters <= MAX_SIDE_M:
         raise ValueError('Publish side must be between 2 and 5 meters')
     count = round(meters / VOXEL_SIZE_M)
     if not math.isclose(meters, count * VOXEL_SIZE_M, rel_tol=0, abs_tol=1e-9):
-        raise ValueError('Publish side must be a multiple of 0.05 meters')
+        raise ValueError(f'Publish side must be a multiple of {VOXEL_SIZE_M:g} meters')
     return count
+
+
+MIN_SIDE_CELLS = side_cells(MIN_SIDE_M)
+MAX_SIDE_CELLS = side_cells(MAX_SIDE_M)
+DEFAULT_SIDE_CELLS = side_cells(3.0)
 
 
 def _axis(lower, count, axis):
@@ -35,7 +40,7 @@ def camera_cube(position, count):
 
 def validate_cube(meta, keys):
     count, lower = meta.get('cube_side_cells'), meta.get('cube_lower')
-    if (type(count) is not int or not 40 <= count <= 100
+    if (type(count) is not int or not MIN_SIDE_CELLS <= count <= MAX_SIDE_CELLS
             or not isinstance(lower, list) or len(lower) != 3
             or any(type(value) is not int or not -(2**63) <= value <= 2**63-count for value in lower)
             or meta.get('voxel_size_m') != VOXEL_SIZE_M
