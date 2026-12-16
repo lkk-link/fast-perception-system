@@ -75,6 +75,7 @@ class OnlineInstances:
         self._step, self.pending_reidentifications = 0, {}
         self._support = torch.zeros(16, dtype=torch.int64, device=self.device)
         self._last_timestamp_ns, self._last_frame_id = None, None
+        self._evidence_weight = 1.
         self._grow()
 
     def _grow(self):
@@ -119,7 +120,7 @@ class OnlineInstances:
         other[replace] += counts[row[replace], column[replace]]
         counts[row[~existing], column[~existing]] = 0
         labels[row, column] = global_ids
-        counts[row, column] += 1
+        counts[row, column] += self._evidence_weight
         rescale = counts.sum(1)+other > self.config['evidence_rescale_at']
         counts[rescale] *= .5; other[rescale] *= .5
         self.candidate_ids[slots], self.candidate_counts[slots], self.other_count[slots] = labels, counts, other
@@ -203,6 +204,10 @@ class OnlineInstances:
         if (self._last_timestamp_ns is not None and frame.timestamp_ns <= self._last_timestamp_ns
                 or frame.frame_id == self._last_frame_id):
             raise ValueError('Instance frames require increasing timestamps and distinct IDs')
+        # Both the per-mask and batched writers use _write on this serial frame.
+        self._evidence_weight = float(projection.get('evidence_weight', 1.))
+        if not 0. < self._evidence_weight <= 1.:
+            raise ValueError('Instance evidence weight must be in (0, 1]')
         mask = torch.as_tensor(frame_instances, device=self.device)
         if mask.shape != frame.depth_m.shape or mask.dtype not in (torch.uint16, torch.int32, torch.int64):
             raise ValueError('Frame instances must be an aligned integer HxW map')
@@ -371,7 +376,8 @@ class OnlineInstances:
             assigned = torch.cat(written_keys) if written_keys else keys[:0]
             ids = torch.cat(written_ids) if written_ids else torch.empty(0, dtype=torch.int64, device=self.device)
             result['audit'] = dict(assigned_voxel_indices=assigned.clone(), assigned_global_ids=ids.clone(),
-                assigned_weights=torch.ones(len(ids), device=self.device), cleared_voxel_indices=cleared.clone(),
+                assigned_weights=torch.full((len(ids),), self._evidence_weight, device=self.device),
+                cleared_voxel_indices=cleared.clone(),
                 reset_voxel_indices=resets.clone(), renormalized_voxel_indices=(torch.cat(rescaled_keys)
                     if rescaled_keys else keys[:0]).clone())
         return result

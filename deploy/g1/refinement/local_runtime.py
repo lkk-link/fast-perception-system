@@ -362,7 +362,7 @@ class LocalRefinement:
             gc.freeze()
             self.frozen_startup_objects = gc.get_freeze_count() - self.prior_frozen_objects
 
-    def predict_frame(self, worker, frame):
+    def predict_frame(self, worker, frame, *, amr=None):
         if self.options.device_irsa_output and 'semantic_output_transfer' not in worker.metadata:
             from irsa_device_handoff import install
 
@@ -381,11 +381,11 @@ class LocalRefinement:
             encoder.forward = bf16_encoder
             self.original_irsa_encoder = encoder, original
         if not self.options.tf32_irsa:
-            return worker.predict(frame)
+            return worker.predict(frame, amr=amr)
         before = torch.get_float32_matmul_precision()
         try:
             torch.set_float32_matmul_precision('high')
-            return worker.predict(frame)
+            return worker.predict(frame, amr=amr)
         finally:
             torch.set_float32_matmul_precision(before)
 

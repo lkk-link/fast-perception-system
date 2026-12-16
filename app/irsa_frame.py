@@ -1,4 +1,4 @@
-"""Run IRSAFormer on a fixed smaller grid behind the original frame interface."""
+"""Run one IRSAFormer at either native or reduced resolution per frame."""
 from pathlib import Path
 import shlex
 import sys
@@ -13,6 +13,7 @@ FRAME_HW = (480, 640)
 INFERENCE_HW = (320, 416)
 PATCH_HW = (16, 16)
 PATCH_GRID = tuple(size // patch for size, patch in zip(INFERENCE_HW, PATCH_HW))
+NATIVE_GRID = tuple(size // patch for size, patch in zip(FRAME_HW, PATCH_HW))
 
 
 def normalize_semantic_scores(scores):
@@ -28,29 +29,72 @@ def _normalize_class_mass(scores):
     return scores / total.clamp_min(1e-12), valid
 
 
-def configure_backbone_grid(backbone):
+def token_backbone(model):
+    # Single RGB-D TokenEncoder. Some wrappers expose only the public backbone.
+    refs = getattr(model, '_encoder_backbone_refs', None)
+    backbone = refs.get(model.token_query_modality) if isinstance(refs, dict) else None
+    if backbone is None:
+        backbone = getattr(getattr(model, 'encoder', None), 'backbone', None)
+    if backbone is None:
+        raise ValueError('Expected a single RGB-D token backbone')
+    return backbone
+
+
+def configure_backbone_grid(backbone, hw=INFERENCE_HW, *, dynamic_rope=None):
+    if hw not in (INFERENCE_HW, FRAME_HW):
+        raise ValueError(f'Unsupported IRSA canvas {hw}')
+    grid = PATCH_GRID if hw == INFERENCE_HW else NATIVE_GRID
     if tuple(backbone.backbone_meta()['patch_size']) != PATCH_HW:
         raise ValueError('Expected the DINOv3 patch16 backbone')
-    # NICR delegates to timm EVA.set_input_size for patch and decoder grid metadata.
-    backbone.set_input_size(*INFERENCE_HW, patch_height=PATCH_HW[0], patch_width=PATCH_HW[1])
-    if tuple(backbone.backbone_meta()['grid_size']) != PATCH_GRID:
-        raise ValueError(f'IRSAFormer backbone did not adopt patch grid {PATCH_GRID}')
+    # NICR 8081d3f: TokenEncoder creates fresh per-forward stage state. Both
+    # EoMT.build_mask and TokenMaskDecoder consume this backbone's current
+    # metadata. Keep the controller, progress and learned patch size intact.
+    backbone.set_input_size(*hw, patch_height=PATCH_HW[0], patch_width=PATCH_HW[1])
+    if tuple(backbone.backbone_meta()['grid_size']) != grid:
+        raise ValueError(f'IRSAFormer backbone did not adopt patch grid {grid}')
     eva = backbone.model
-    rope = eva.rope
+    patch = getattr(eva, 'patch_embed', None)
+    for field, expected in (('img_size', hw), ('grid_size', grid)):
+        actual = getattr(patch, field, None)
+        if actual is not None and tuple(actual) != expected:
+            raise ValueError(f'Stale patch {field} for {hw}')
+    count = grid[0] * grid[1]
+    if getattr(patch, 'num_patches', count) != count:
+        raise ValueError(f'Stale patch count for {hw}')
+    rope = getattr(eva, 'rope', None)
     if rope is None:
         raise ValueError('Expected DINOv3 rotary position embeddings')
-    if eva.dynamic_img_size:
+    dynamic = getattr(eva, 'dynamic_img_size', getattr(rope, 'feat_shape', None) is None)
+    if dynamic:
         # The locked ViT-L uses NHWC patch output. EVA._pos_embed reads H/W
         # from it and creates RoPE from that shape on every stage-0 call.
-        if eva.patch_embed.flatten or eva.patch_embed.output_fmt != 'NHWC':
+        if getattr(patch, 'flatten', False) or getattr(patch, 'output_fmt', 'NHWC') != 'NHWC':
             raise ValueError('Dynamic DINOv3 RoPE requires NHWC patch output')
-        embedding = rope.get_embed(shape=PATCH_GRID)
+        # Stage 0 still generates its own RoPE. Avoid an additional timm
+        # coordinate upload for validation on every subsequent switch.
+        embedding = dynamic_rope.get(hw) if dynamic_rope is not None else None
+        if embedding is None:
+            get_embed = getattr(rope, 'get_embed', None)
+            if not callable(get_embed):
+                raise ValueError('Dynamic DINOv3 requires shape-aware RoPE')
+            embedding = get_embed(shape=grid)
     else:
-        if tuple(rope.feat_shape or ()) != PATCH_GRID:
+        # EVA.set_input_size calls update_feat_shape on the static cache.
+        if tuple(getattr(rope, 'feat_shape', grid) or ()) != grid:
             raise ValueError('DINOv3 RoPE cache still uses the old patch grid')
-        embedding = rope.pos_embed_cached
-    if embedding is None or embedding.shape[0] != np.prod(PATCH_GRID):
+        embedding = getattr(rope, 'pos_embed_cached', None)
+        if embedding is None and callable(getattr(rope, 'get_embed', None)):
+            embedding = rope.get_embed()
+    if embedding is None or embedding.shape[0] != count:
         raise ValueError('DINOv3 RoPE does not match the image token count')
+    if dynamic and dynamic_rope is not None:
+        dynamic_rope[hw] = embedding
+    # _EvaStyleBackbone normally overwrites this transient tensor at stage 0.
+    # Refresh an existing plain tensor too, without requiring a private field
+    # on a fresh model or assigning through a wrapper's read-only property.
+    if (isinstance(getattr(backbone, '_rope', None), torch.Tensor)
+            and not isinstance(getattr(type(backbone), '_rope', None), property)):
+        backbone._rope = embedding
 
 
 def resize_inference_batch(batch):
@@ -71,11 +115,11 @@ def resize_inference_batch(batch):
             '_applied_preprocessing': [preprocessing]}
 
 
-def restore_frame_prediction(predicted):
+def restore_frame_prediction(predicted, hw=INFERENCE_HW):
     scores = predicted['token_semantic_dense_softmax_scores_fullres']
     panoptic = predicted['token_panoptic_segmentation']
-    if scores.shape != (1, 20, *INFERENCE_HW) or panoptic.shape != (1, *INFERENCE_HW):
-        raise ValueError(f'IRSA postprocessing must return inference canvas {INFERENCE_HW}')
+    if scores.shape != (1, 20, *hw) or panoptic.shape != (1, *hw):
+        raise ValueError(f'IRSA postprocessing must return inference canvas {hw}')
     probability, valid = normalize_semantic_scores(scores)
     semantic_index = predicted['token_semantic_dense_idx_fullres'].long()
     in_range = (semantic_index >= 0) & (semantic_index < probability.shape[1])
@@ -83,6 +127,13 @@ def restore_frame_prediction(predicted):
     if (valid & (~in_range | (selected != probability.amax(1)))).any():
         raise RuntimeError('IRSA semantic index is not maximal on the inference grid')
     probability = probability.masked_fill(~valid[:, None], 0)
+    if hw == FRAME_HW:
+        predicted.update(token_semantic_dense_output_fullres=probability,
+                         token_semantic_dense_softmax_scores_fullres=probability,
+                         token_semantic_dense_score_fullres=selected.masked_fill(~valid, 0),
+                         token_semantic_dense_valid_fullres=valid,
+                         token_panoptic_segmentation_fullres=panoptic)
+        return predicted
     probability = F.interpolate(probability, size=FRAME_HW, mode='bilinear', align_corners=False)
     probability, valid = _normalize_class_mass(probability)
     score, semantic_index = probability.max(dim=1)
@@ -182,12 +233,15 @@ class IRSAFrameModel:
             self.head_checks[key]['exactly_matches_trained_head'] = True
         self.epoch = checkpoint.get('epoch')
         self.attention_progress = None
-        if self.epoch is not None and self.model.mask_attention_controller is not None:
+        if self.epoch is not None and getattr(self.model, 'mask_attention_controller', None) is not None:
             self.attention_progress = min(1.0, max(0.0, int(self.epoch) / max(1, self.args.n_epochs)))
             self.model.update_mask_attention_controller(self.attention_progress)
         self.model.eval()
-        configure_backbone_grid(self.model._encoder_backbone_refs[self.model.token_query_modality])
+        configure_backbone_grid(token_backbone(self.model))
+        self.inference_hw = INFERENCE_HW
         self.model.to('cuda')
+        # Keep CPU startup validation separate from this instance's device tensors.
+        self.dynamic_rope = {}
         self.max_instances = int(self.model.decoders['panoptic_decoder'].postprocessing.max_instances_per_category)
         tasks = self.args.tasks
         self.args.tasks = ()  # Official no-GT sample recipe: do not generate targets.
@@ -209,8 +263,13 @@ class IRSAFrameModel:
         return batch
 
     @torch.inference_mode()
-    def predict(self, batch):
-        return restore_frame_prediction(self.model(resize_inference_batch(batch), do_postprocessing=True))
+    def predict(self, batch, inference_hw=INFERENCE_HW):
+        if inference_hw != getattr(self, 'inference_hw', INFERENCE_HW):
+            configure_backbone_grid(token_backbone(self.model), inference_hw,
+                                    dynamic_rope=getattr(self, 'dynamic_rope', None))
+            self.inference_hw = inference_hw
+        inputs = batch if inference_hw == FRAME_HW else resize_inference_batch(batch)
+        return restore_frame_prediction(self.model(inputs, do_postprocessing=True), inference_hw)
 
 
 def check():

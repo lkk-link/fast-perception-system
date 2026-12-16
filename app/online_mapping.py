@@ -40,6 +40,7 @@ class OnlineMapping:
             source_sha256=hashlib.sha256(self.cache_adapter_path.with_name('cache_adapter.cu').read_bytes()).hexdigest(),
             clearing_policy='Per-depth-frame raycasting cache reset; shared object and plane caches preserved')
         self.state = OnlineSemanticState(self.voxel_size, self.device)
+        self.amr = None
         self._local = torch.cartesian_prod(*[torch.arange(8, device=self.device)]*3)
         self._block_array, self._block_count = np.empty((0, 3), np.int32), 0
         self._last_timestamp_ns, self._last_frame_id = None, None
@@ -165,6 +166,8 @@ class OnlineMapping:
         ray_max = self.policy.config['max_depth_m']*math.sqrt(1+ray_x**2+ray_y**2)
         rendered = self.mapper.get_c_mapper().render_depth_image(
             inputs['pose'], torch.tensor(frame.K), h, w, ray_max, 1000, 0)
+        if self.amr is not None:
+            self.amr.remember(frame, rendered)
         joined = (valid & torch.tensor(frame.rgb_valid, device=self.device) & (depth > 0)
                   & (depth <= self.policy.config['max_depth_m']) & (rendered > 0)
                   & ((rendered-depth).abs() <= self._margin(depth)))
@@ -230,7 +233,10 @@ class OnlineMapping:
         self.state.reopen_ids(ids)
         torch.cuda.synchronize(self.device)
         projection_done = time.perf_counter()
-        update = self.state.update(candidate_keys, probabilities, frame.timestamp_ns, frame.frame_id, anchors=anchors)
+        weight = self.amr.weight if self.amr is not None else 1.
+        weights = None if weight == 1. else probabilities.new_full((len(candidate_keys),), weight)
+        update = self.state.update(candidate_keys, probabilities, frame.timestamp_ns, frame.frame_id,
+                                   weights=weights, anchors=anchors)
         assert update['blocked_voxels'] == 0 and update['updated_voxels'] == len(candidate_keys)
         projected_count = int(written.sum()) if blocks else 0
         safe_count = int(safe.sum())
@@ -259,6 +265,7 @@ class OnlineMapping:
         if instance_trace:
             # Borrow this frame's accepted GPU tensors; no audit clone or full-map export.
             result['instance_projection'] = {
+                'evidence_weight': weight,
                 'voxel_indices': candidate_keys, 'surface_anchor_world': anchors,
                 'cleared_voxel_indices': cleared_keys, 'reset_voxel_indices': reset_keys}
         if self.local_adaptation is not None:

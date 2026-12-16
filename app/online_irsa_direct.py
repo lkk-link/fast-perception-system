@@ -92,7 +92,7 @@ class IRSADirect:
                                   np.random.get_state())
                 np.random.set_state(outside_numpy)
 
-    def predict(self, frame):
+    def predict(self, frame, *, amr=None):
         torch = self.torch
         if self.exit_code is not None:
             raise RuntimeError('IRSA adapter is closed')
@@ -108,7 +108,15 @@ class IRSADirect:
                 capture.begin(frame, batch)
             torch.cuda.synchronize()
             tick = time.perf_counter()
-            predicted = self.model.predict(batch)
+            if amr is None:
+                predicted = self.model.predict(batch)
+            else:
+                # The asynchronous probe was queued before frame preparation.
+                # Its three host values are now ready, with no extra fence.
+                hw = amr.choose()
+                message.update(inference_hw=hw, evidence_weight=amr.weight)
+                self.metadata['mc_amr'] = amr.summary()
+                predicted = self.model.predict(batch, inference_hw=hw)
             torch.cuda.synchronize()
             model_s = time.perf_counter()-tick
             probability = predicted['token_semantic_dense_softmax_scores_fullres']
@@ -127,7 +135,7 @@ class IRSADirect:
                     if not np.isfinite(value).all() or abs(float(np.linalg.norm(value))-1) > 2e-5:
                         raise RuntimeError('Invalid appearance descriptor for instance '+str(identifier))
                 self.instance_output = {'frame_instance_id': mask, 'segments': segments,
-                    'descriptors': descriptors, 'descriptor_source': self.metadata['descriptor_source'],
+                    'descriptors': descriptors, 'descriptor_source': dict(self.metadata['descriptor_source']),
                     'frame_id': frame.frame_id, 'timestamp_ns': frame.timestamp_ns,
                     'input_sha256': message['input_sha256']}
                 instance_reply = {'segments': segments, 'encoder_forward_calls': capture.calls,

@@ -13,6 +13,7 @@ import torch
 from online_irsa_direct import IRSADirect
 from online_mapping import OnlineMapping
 from online_instances import OnlineInstances
+from mc_amr import DEFAULT_MODE, MCAMR
 from paced_stream import LatestSlot, arrays_digest, receive_frames, validate
 from map_cube import DEFAULT_SIDE_CELLS, VOXEL_SIZE_M, camera_cube, side_cells
 from ros2_wire import MAX_MAP_PACKET, encode, send_packet
@@ -24,11 +25,18 @@ from project_paths import ROOT, online_adapter_path
 
 def update(mapping, instances, worker, frame, refinement=None):
     started = time.perf_counter()
+    # The evaluator reuses one IRSA worker across scenes, but creates a new
+    # mapping for each. Never carry depth, sparse indices or credit across maps.
+    if mapping.amr is None:
+        mode = getattr(refinement.options, 'amr_mode', DEFAULT_MODE) if refinement is not None else DEFAULT_MODE
+        mapping.amr = MCAMR(mapping.device, mode)
+    amr = mapping.amr
+    amr.enqueue(frame, mapping.state, instances, mapping.policy.config['max_depth_m'])
     if refinement is None:
-        probability, valid, inference = worker.predict(frame)
+        probability, valid, inference = worker.predict(frame, amr=amr)
     else:
         frame = refinement.prepare_frame(frame)
-        probability, valid, inference = refinement.predict_frame(worker, frame)
+        probability, valid, inference = refinement.predict_frame(worker, frame, amr=amr)
         refinement.before_mapping(mapping)
     irsa_s = time.perf_counter()-started
     stats = mapping.update(frame, probability, valid, instance_trace=True)
@@ -47,8 +55,17 @@ def add_local_defaults(add_options):
     parser = argparse.ArgumentParser(add_help=False)
     add_options(parser)
     # Both profile readers validate keys against these defaults. Older profiles used the fine TSDF.
-    parser.set_defaults(fine_geometry=True)
+    parser.set_defaults(fine_geometry=True, amr_mode=DEFAULT_MODE)
     return parser.parse_args([])
+
+
+def load_local_profile(path):
+    from refinement_options import add_options
+    defaults = vars(add_local_defaults(add_options))
+    chosen = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(chosen, dict) or not set(chosen) <= defaults.keys():
+        raise ValueError("Unknown key in local profile")
+    return argparse.Namespace(**(defaults | chosen))
 
 
 def run(args):
@@ -73,12 +90,7 @@ def run(args):
         worker = IRSADirect(output, (480, 640), instances=True)
         if args.local_profile is not None:
             from local_runtime import LocalRefinement
-            from refinement_options import add_options
-            defaults = vars(add_local_defaults(add_options))
-            chosen = json.loads(args.local_profile.read_text())
-            if not isinstance(chosen, dict) or not set(chosen) <= defaults.keys():
-                raise ValueError("Unknown key in local profile")
-            refinement = LocalRefinement(output, mapping.device, argparse.Namespace(**(defaults | chosen)))
+            refinement = LocalRefinement(output, mapping.device, load_local_profile(args.local_profile))
             refinement.start_pipeline(instances)
         receiver = threading.Thread(target=receive_frames, args=(connection, slot, output, input_result))
         receiver.start()

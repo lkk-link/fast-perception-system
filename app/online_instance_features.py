@@ -7,8 +7,18 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from irsa_frame import FRAME_HW, PATCH_GRID, instance_map
+from irsa_frame import FRAME_HW, NATIVE_GRID, PATCH_GRID, instance_map, token_backbone
 from online_irsa import DESCRIPTOR_DIM, INSTANCE_CAPACITY
+
+
+def _column_weights(gw):
+    # At width 26 a patch spans 640/26 pixels. Split fractional boundaries
+    # in units of 1/gw pixels. The native grid reduces to 16-pixel averages.
+    width = FRAME_HW[1]
+    pixel_left = torch.arange(width)[:, None] * gw
+    patch_left = torch.arange(gw) * width
+    overlap = torch.minimum(pixel_left + gw, patch_left + width) - torch.maximum(pixel_left, patch_left)
+    return overlap.clamp_min(0).float() / width
 
 
 class InstanceFeatureCapture:
@@ -16,20 +26,12 @@ class InstanceFeatureCapture:
         self.adapter, self.calls, self.features = adapter, 0, None
         model = adapter.model
         self.modality = model.token_query_modality
-        backbone = model._encoder_backbone_refs[self.modality]
+        self.backbone = backbone = token_backbone(model)
         meta = backbone.backbone_meta()
         self.grid_size = tuple(int(v) for v in meta['grid_size'])
-        if self.grid_size != PATCH_GRID:
-            raise ValueError(f'Appearance pooling requires inference grid {PATCH_GRID}')
-        height, width = FRAME_HW
-        gh, gw = self.grid_size
-        self.pool_height = height // gh
-        # Patch rows cover 24 pixels each. Columns cover 640/26 pixels, so
-        # split pixels at fractional boundaries in units of 1/gw pixels.
-        pixel_left = torch.arange(width)[:, None] * gw
-        patch_left = torch.arange(gw) * width
-        overlap = torch.minimum(pixel_left + gw, patch_left + width) - torch.maximum(pixel_left, patch_left)
-        self.column_weights = overlap.clamp_min(0).float() / width
+        self._weights = {grid: _column_weights(grid[1]) for grid in (PATCH_GRID, NATIVE_GRID)}
+        if self.grid_size not in self._weights:
+            raise ValueError(f'Unexpected appearance grid {self.grid_size}')
         self.n_prefix = int(meta['n_prefix_tokens'])
         if int(backbone.embed_dim) != DESCRIPTOR_DIM:
             raise ValueError('Selected Large encoder no longer has1024 channels')
@@ -47,6 +49,15 @@ class InstanceFeatureCapture:
         if len(outputs) != 3 or self.modality not in outputs[0]:
             raise ValueError('Unexpected encoder output structure')
         tokens = outputs[0][self.modality]
+        # begin() gets the original full frame for both resolutions. Select
+        # pooling from the same per-forward metadata as the mask decoder.
+        meta = outputs[0].get('_encoder_meta', {}).get(self.modality)
+        if meta is None:
+            meta = self.backbone.backbone_meta()
+        self.grid_size = tuple(meta['grid_size'])
+        if self.grid_size not in self._weights or int(meta['n_prefix_tokens']) != self.n_prefix:
+            raise ValueError('Unexpected IRSA encoder grid or prefix count')
+        self.metadata['patch_grid_hw'] = list(self.grid_size)
         gh, gw = self.grid_size
         if tokens.shape != (1, gh*gw+self.n_prefix, DESCRIPTOR_DIM):
             raise ValueError('Encoder token grid/prefix mismatch: '+str(tuple(tokens.shape)))
@@ -59,7 +70,8 @@ class InstanceFeatureCapture:
             raise ValueError('Appearance pooling requires the original 480x640 frame grid')
         if batch['depth'].shape != (1, 1, *FRAME_HW):
             raise ValueError('Appearance depth grid differs from the original frame')
-        self.column_weights = self.column_weights.to(device=batch['rgb'].device)
+        for grid, weights in self._weights.items():
+            self._weights[grid] = weights.to(device=batch['rgb'].device)
 
     def finish(self, predicted, semantic_valid, frame):
         if self.calls != 1 or self.features is None:
@@ -86,8 +98,9 @@ class InstanceFeatureCapture:
             if not item['is_thing'] or item['valid_pixels'] < 16:
                 continue
             pixels = torch.as_tensor(mask == identifier, device=features.device, dtype=torch.float32)
-            row_averages = F.avg_pool2d(pixels[None, None], kernel_size=(self.pool_height, 1))[0, 0]
-            weights = row_averages @ self.column_weights
+            pool_height = FRAME_HW[0] // self.grid_size[0]
+            row_averages = F.avg_pool2d(pixels[None, None], kernel_size=(pool_height, 1))[0, 0]
+            weights = row_averages @ self._weights[self.grid_size]
             value = (features*weights[..., None]).sum((0, 1))/weights.sum().clamp_min(1e-12)
             norm = torch.linalg.vector_norm(value)
             if not torch.isfinite(value).all() or float(norm) <= 1e-12:
