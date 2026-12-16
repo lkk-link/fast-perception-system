@@ -1,4 +1,0 @@
-* text=auto
-*.sh text eol=lf
-/deploy/g1/profile.json text eol=lf
-/native_rolling_adapter/rolling_radius.cu text eol=lf
