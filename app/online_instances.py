@@ -270,10 +270,11 @@ class OnlineInstances:
             score = torch.zeros(self.next_id, device=self.device)
             if labels.numel():
                 score.scatter_add_(0, labels.reshape(-1), (counts/total[:, None].clamp_min(1)).reshape(-1))
-            score[0] = 0; score /= len(selected)
+            score[0] = 0
             top = torch.topk(score, min(2, len(score)))
             best = int(top.indices[0]) if len(score) > 1 else 0
-            first = float(top.values[0]); second = float(top.values[1]) if len(top.values) > 1 else 0.
+            probabilities = top.values/len(selected)
+            first = float(probabilities[0]); second = float(probabilities[1]) if len(probabilities) > 1 else 0.
             descriptor = descriptors.get(local_id)
             reason = 'new_unmapped_surface'
             if first >= self.config['direct_min_probability']:
@@ -289,7 +290,7 @@ class OnlineInstances:
                         best, reason = -1, 'appearance_conflict_on_occupied_surface'
                     else: reason = 'voxel_probability_association'
             elif first > 0:
-                best, reason = self._weak_association(best, first-second, descriptor, records[local_id])
+                best, reason = self._weak_association(best, top.values, labels, descriptor, records[local_id])
             else: best = 0
             observations.append(dict(local_id=local_id, selected=selected, points=points,
                 descriptor=descriptor, global_id=best, reason=reason, score=first))
@@ -359,17 +360,21 @@ class OnlineInstances:
                     if rescaled_keys else keys[:0]).clone())
         return result
 
-    def _weak_association(self, best, margin, descriptor, record):
-        # New surface dilutes overlap. Keep the direct match's absolute lead and
-        # require both a strict class majority and stronger appearance evidence.
+    def _weak_association(self, best, votes, labels, descriptor, record):
         pending = -1, 'weak_geometry_evidence'
         obj = self.objects[best]
-        if (margin < self.config['direct_margin'] or obj['status'] == 'missing'
-                or descriptor is None or not obj['descriptor']):
+        if obj['status'] == 'missing' or descriptor is None or not obj['descriptor']:
             return pending
         label = int(record.get('dataset_label') or 0)
         counts = obj['class_counts']
         if label <= 0 or 2*counts.get(str(label), 0) <= sum(counts.values()):
+            return pending
+        # Empty rows contribute zero to every ID. Normalize the original votes
+        # on the same supported rows, keeping full-view scores for frame arbitration.
+        supported = labels.any(1).sum().view(1)
+        first, second, n = torch.cat((votes, supported)).tolist()
+        if (n < 12 or first/n < self.config['direct_min_probability']
+                or (first-second)/n < self.config['direct_margin']):
             return pending
         old = _unit(obj['descriptor'])
         if old is not None and old @ descriptor >= max(.70, self.config['appearance_veto']):
@@ -536,25 +541,37 @@ def check(device='cpu'):
     expect_pending(4, expanded, vector=(.6, .8))
     expect_pending(5, expanded, vector=None)
     expect_pending(6, slice(12, None))  # The second ID has no descriptor.
-    expect_pending(7, slice(None, -6))  # 12 vs 6 votes, below the direct margin.
+    expect_pending(7, slice(None, -1))  # 12 vs 11, still too close on supported rows.
     weak.objects[1]['status'] = 'missing'  # Stale votes must not revive a missing ID.
     expect_pending(8, expanded)
     weak.objects[1]['status'] = 'unobserved'
     observe(9, slice(12), label=6)
     expect_pending(10, expanded)  # Tied class history.
     observe(11, slice(12))
-    row = observe(12, expanded)
+    expect_pending(12, slice(1, -12))  # Only 11 supported voxels.
+    expect_pending(13, slice(None))  # Tied geometry.
+    # 12 vs 6: the lead is 6/114 over the entire view, but 6/18 on known surface.
+    row = observe(14, slice(None, -6))
     match = row['associations'][0]
     assert match['global_id'] == 1 and match['reason'] == 'weak_geometry_appearance_association'
     assert 0 < match['geometry_probability'] < weak.config['direct_min_probability']
+    assert weak.objects[1]['confidence'] == 3/7
     # On the next frame only the newly seen surface remains.
-    row = observe(13, slice(12, -12))
+    row = observe(15, slice(12, -12))
     assert row['associations'][0]['global_id'] == 1 and row['associations'][0]['geometry_probability'] == 1.
+
+    # Exactly 12 supported voxels, each with half a vote after other evidence.
+    weak = OnlineInstances(state)
+    observe(1, slice(12))
+    slots, _ = state.addresses(keys[:12])
+    weak.other_count[slots] = 1.
+    match = observe(2, slice(None))['associations'][0]
+    assert match['global_id'] == 1 and math.isclose(match['geometry_probability'], 6/len(keys), rel_tol=1e-6)
     return dict(passed=True, device=device, checks=['stable_ID', 'unseen_not_removed',
         'checkpoint_exact', 'geometry_clears_support', 'replacement_gets_new_ID',
         'tentative_not_published', 'moved_reidentification_two_frame_confirmation',
         'pending_reidentification_survives_checkpoint', 'weak_geometry_guards',
-        'weak_geometry_new_surface_keeps_ID'])
+        'weak_geometry_supported_margin', 'weak_geometry_new_surface_keeps_ID'])
 
 
 if __name__ == '__main__':
