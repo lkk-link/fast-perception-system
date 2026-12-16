@@ -16,7 +16,6 @@ from nvblox_torch.mapper import Mapper, QueryType
 from nvblox_torch.projective_integrator_types import ProjectiveIntegratorType as Type
 
 from local_overlay import LocalOverlay
-from refine_local_mesh import refine
 from refinement_config import CODE, ROLLING_LIBRARY, ROOT, model_options, sha
 OCCUPANCY_FIELDS = ('occupancy_state', 'occupancy_log_odds', 'occupancy_allocated', 'geometry_known')
 
@@ -187,6 +186,7 @@ class FineGeometry:
 
 def refine_captured_mesh(mesh_path, captured_mesh, *args, **kwargs):
     from open3d import io
+    from refine_local_mesh import refine
 
     started = time.monotonic_ns()
     if not io.write_triangle_mesh(str(mesh_path), captured_mesh):
@@ -271,6 +271,7 @@ class LocalRefinement:
     """The foreground owns native geometry and commits only completed current jobs."""
     def __init__(self, output, device, options):
         self.output, self.options, self.device = output, options, device
+        background_refinement = getattr(options, 'background_refinement', True)
         self.occupancy_retention_margin_m = getattr(options, 'occupancy_retention_margin_m', None)
         margin = self.occupancy_retention_margin_m
         if margin is not None and (not options.refine_occupancy or isinstance(margin, bool)
@@ -289,7 +290,8 @@ class LocalRefinement:
             raise ValueError('Select one IRSA precision option')
         if options.bf16_irsa_encoder and not torch.cuda.is_bf16_supported(including_emulation=False):
             raise ValueError('Encoder BF16 requires native hardware support')
-        if options.ptv3_cpu_threads is not None and (not options.resident or options.ptv3_cpu_threads < 1):
+        if (background_refinement and options.ptv3_cpu_threads is not None and
+                (not options.resident or options.ptv3_cpu_threads < 1)):
             raise ValueError('PTv3 CPU option needs a resident worker and a positive thread count')
         if options.correct_weak_semantics and not options.fill_unknown_semantics:
             raise ValueError('Weak-label correction extends fill-only publication')
@@ -301,7 +303,7 @@ class LocalRefinement:
                                     require_neighbor_semantic_support=getattr(options, 'require_neighbor_semantic_support', False))
         self.overlay.set_context(str(output), 0)
         self.models = (ResidentModels(output, options.sc_feature_chunk, options.cache_sc_config, options.ptv3_cpu_threads)
-                       if options.resident else None)
+                       if background_refinement and options.resident else None)
         if options.recycle_native_features:
             library = ROOT / 'native_feature_pool_adapter/libfast_perception_feature_pool.so'
             torch.ops.load_library(str(library))
@@ -312,9 +314,10 @@ class LocalRefinement:
             except Exception:
                 self.models.close()
                 raise
-        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.pool = ThreadPoolExecutor(max_workers=1) if background_refinement else None
         self.jobs = output / 'local_jobs'
-        self.jobs.mkdir()
+        if self.pool is not None:
+            self.jobs.mkdir()
         self.pending = None
         self.events = []
         self.last_start = 0
@@ -500,6 +503,8 @@ class LocalRefinement:
 
     def submit(self, frame, mapping, instances, stages=None):
         """Capture the next snapshot after sending the current map packet."""
+        if self.pool is None:
+            return
         # Keep at most one cleanup outstanding and avoid taking a new snapshot while it blocks the worker.
         if self.patch_cleanup is not None and not self._finish_patch_cleanup():
             return
@@ -520,6 +525,8 @@ class LocalRefinement:
                 operation = refine_captured_mesh
                 captured = (mesh, self.fine.snapshot())
             else:
+                from refine_local_mesh import refine
+
                 operation = refine
                 self.fine.snapshot(mesh)
                 captured = (mesh,)
@@ -556,7 +563,8 @@ class LocalRefinement:
     def close(self):
         try:
             self._finish_patch_cleanup(wait=True)
-            self.pool.shutdown(wait=True, cancel_futures=True)
+            if self.pool is not None:
+                self.pool.shutdown(wait=True, cancel_futures=True)
             if self.models is not None:
                 self.models.close()
             if self.original_irsa_encoder is not None:

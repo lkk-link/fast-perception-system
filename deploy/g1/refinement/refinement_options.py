@@ -12,6 +12,8 @@ def add_options(parser):
     parser.add_argument('--point-cap', type=int, default=35_000)
     parser.add_argument('--cluster-mesh-at-cap', action='store_true')
     parser.add_argument('--timeout', type=float, default=12.)
+    parser.add_argument('--no-background-refinement', dest='background_refinement', action='store_false',
+                        help='Skip PTv3 and SuperCluster workers and jobs while retaining foreground processing')
     parser.add_argument('--resident', action='store_true')
     parser.add_argument('--sc-feature-chunk', type=int, choices=(4096, 8192, 16384))
     parser.add_argument('--cache-sc-config', action='store_true')

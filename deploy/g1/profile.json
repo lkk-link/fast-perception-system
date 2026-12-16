@@ -1,4 +1,5 @@
 {
+  "background_refinement": false,
   "resident": true,
   "radius_m": 1.0,
   "halo_m": 0.4,
