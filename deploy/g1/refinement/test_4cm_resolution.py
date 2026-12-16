@@ -17,6 +17,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'app'))
+sys.path.insert(0, str(ROOT / 'deploy/g1/app'))
 
 from batched_instance_evidence import _REPLACEMENTS
 from map_cube import DEFAULT_SIDE_CELLS, VOXEL_SIZE_M, camera_cube, side_cells, validate_cube
@@ -41,17 +42,22 @@ class ResolutionCheck(unittest.TestCase):
         with patch.dict(sys.modules, stubs):
             cls.mapping = importlib.import_module('online_mapping')
             cls.runtime = importlib.import_module('local_runtime')
+            cls.sim = importlib.import_module('run_sim_mapping')
 
     def make_refinement(self, **overrides):
-        parser = argparse.ArgumentParser()
-        add_options(parser)
+        defaults = vars(self.sim.add_local_defaults(add_options))
         profile = json.loads((ROOT / 'deploy/g1/profile.json').read_text(encoding='utf-8'))
+        self.assertLessEqual(profile.keys(), defaults.keys())
         self.assertIs(profile['background_refinement'], False)
-        options = argparse.Namespace(**(vars(parser.parse_args([])) | profile | overrides))
+        options = argparse.Namespace(**(defaults | profile | overrides))
         with patch.object(torch.ops, 'load_library'), patch.object(self.runtime, 'Mapper') as mapper:
             local = self.runtime.LocalRefinement(ROOT, 'cpu', options)
-        mapper.assert_called_once_with([0.025], [self.runtime.Type.TSDF])
         self.addCleanup(local.close)
+        if options.fine_geometry:
+            mapper.assert_called_once_with([0.025], [self.runtime.Type.TSDF])
+        else:
+            mapper.assert_not_called()
+            self.assertIsNone(local.fine)
         self.assertIsNone(local.pool)
         self.assertIsNone(local.models)
         return local
@@ -73,8 +79,33 @@ class ResolutionCheck(unittest.TestCase):
             side_cells(2.05)
         self.assertGreaterEqual(MAX_MAP_PACKET, 125**3 * 132 + MAX_HEADER + 4)
 
+    def test_profile_bypasses_fine_geometry(self):
+        self.assertIs(self.sim.add_local_defaults(add_options).fine_geometry, True)
+        with patch.object(self.runtime, 'FineGeometry') as fine:
+            local = self.make_refinement()
+        fine.assert_not_called()
+        self.assertIs(local.options.fine_geometry, False)
+        self.assertEqual(local.voxel_size, .04)
+        stages = {}
+        local.advance(None, None, None, {}, stages)
+        local.submit(None, None, None)
+        self.assertEqual(stages['fine_integration_ms'], 0.)
+        arrays = dict(voxel_indices=np.arange(9, dtype=np.int64).reshape(3, 3),
+                      occupancy_state=np.array([0, 1, 2], np.uint8),
+                      occupancy_log_odds=np.array([0., -1., 1.], np.float32),
+                      occupancy_allocated=np.array([False, True, True]),
+                      geometry_known=np.array([False, True, True]),
+                      semantic_label=np.array([-1, -1, 4]), instance_id=np.array([0, 0, 9]))
+        before = self.sim.arrays_digest(arrays)
+        self.assertEqual(self.sim.arrays_digest(local.query(arrays)), before)
+        control = {}
+        for result in local.query(arrays, compare_semantics=True, mesh_control=control):
+            self.assertEqual(self.sim.arrays_digest(result), before)
+        for key in self.runtime.OCCUPANCY_FIELDS:
+            np.testing.assert_array_equal(control[key], arrays[key])
+
     def test_foreground_window_and_fine_samples(self):
-        local = self.make_refinement()
+        local = self.make_refinement(fine_geometry=True)
         self.assertEqual((local.half_cells, local.halo_cells), (25, 10))
         pose = np.eye(4, dtype=np.float32)
         pose[:3, 3] = [-.01, .045, .11]

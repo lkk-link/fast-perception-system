@@ -1,5 +1,6 @@
 {
   "background_refinement": false,
+  "fine_geometry": false,
   "resident": true,
   "radius_m": 1.0,
   "halo_m": 0.4,

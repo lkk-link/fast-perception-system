@@ -275,6 +275,11 @@ class LocalRefinement:
     def __init__(self, output, device, options):
         self.output, self.options, self.device = output, options, device
         background_refinement = getattr(options, 'background_refinement', True)
+        fine_geometry = getattr(options, 'fine_geometry', True)
+        if not isinstance(fine_geometry, bool):
+            raise ValueError('fine_geometry must be a boolean')
+        if background_refinement and not fine_geometry:
+            raise ValueError('background_refinement requires fine_geometry for mesh snapshots')
         self.occupancy_retention_margin_m = getattr(options, 'occupancy_retention_margin_m', None)
         margin = self.occupancy_retention_margin_m
         if margin is not None and (not options.refine_occupancy or isinstance(margin, bool)
@@ -300,7 +305,7 @@ class LocalRefinement:
             raise ValueError('PTv3 CPU option needs a resident worker and a positive thread count')
         if options.correct_weak_semantics and not options.fill_unknown_semantics:
             raise ValueError('Weak-label correction extends fill-only publication')
-        self.fine = FineGeometry(options.keep_radius_m, device, self.voxel_size)
+        self.fine = FineGeometry(options.keep_radius_m, device, self.voxel_size) if fine_geometry else None
         self.overlay = LocalOverlay(max_age_ns=round(options.max_patch_age * 1e9),
                                     overwrite_conflicting_ids=options.overwrite_ids,
                                     correct_weak_semantics=options.correct_weak_semantics,
@@ -337,7 +342,7 @@ class LocalRefinement:
         self.archive_jobs = options.archive_jobs
         self.background_proposal_io = getattr(options, 'background_proposal_io', False)
         self.patch_cleanup = None
-        self.mesh_occupancy_completion = getattr(options, 'mesh_occupancy_completion', False)
+        self.mesh_occupancy_completion = fine_geometry and getattr(options, 'mesh_occupancy_completion', False)
         self.pending_mesh_surface = None
         self.mesh_surface_report = {}
 
@@ -401,7 +406,7 @@ class LocalRefinement:
     def query(self, arrays, *, compare_semantics=False, mesh_control=None):
         original = arrays
         retained = None
-        if self.options.refine_occupancy:
+        if self.fine is not None and self.options.refine_occupancy:
             keys, margin = arrays['voxel_indices'], self.options.surface_margin_m
             if self.occupancy_retention_margin_m is None:
                 arrays = with_fine_geometry(arrays, *self.fine.surface(keys, margin))
@@ -431,6 +436,12 @@ class LocalRefinement:
         return (corrected, conservative) if compare_semantics else corrected
 
     def advance(self, frame, mapping, instances, projection, stages=None):
+        # Without the fine TSDF there are no mesh jobs or overlay entries to maintain.
+        if self.fine is None:
+            if stages is not None:
+                stages.update(fine_integration_ms=0., invalidation_ms=0., patch_publication_ms=0.)
+            return
+
         from stream_map_output import query_snapshot
 
         start = time.monotonic_ns()

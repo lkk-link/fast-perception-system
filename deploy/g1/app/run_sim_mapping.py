@@ -46,6 +46,8 @@ def update(mapping, instances, worker, frame, refinement=None):
 def add_local_defaults(add_options):
     parser = argparse.ArgumentParser(add_help=False)
     add_options(parser)
+    # Both profile readers validate keys against these defaults. Older profiles used the fine TSDF.
+    parser.set_defaults(fine_geometry=True)
     return parser.parse_args([])
 
 
@@ -143,8 +145,9 @@ def run(args):
         (output/'processed.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows))
         if refinement is not None:
             (output/'local_refinement_events.json').write_text(json.dumps(refinement.events, indent=2))
+            cleared = refinement.fine.cleared_blocks if refinement.fine is not None else 0
             result['local_refinement'] = {'revision': refinement.revision, 'attempts': refinement.attempts,
-                                          'fine_blocks_cleared': refinement.fine.cleared_blocks,
+                                          'fine_blocks_cleared': cleared,
                                           'recycled_feature_blocks': refinement.recycled_feature_blocks,
                                           'frozen_startup_objects': refinement.frozen_startup_objects}
         result['retained_rgbd_audit'] = not args.skip_input_audit
