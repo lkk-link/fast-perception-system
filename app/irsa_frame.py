@@ -1,4 +1,4 @@
-"""Thin single-frame adapter; model/preprocessing/postprocessing stay upstream."""
+"""Run IRSAFormer on a fixed smaller grid behind the original frame interface."""
 from pathlib import Path
 import shlex
 import sys
@@ -6,16 +6,100 @@ from model_lock import verify_models
 
 import numpy as np
 import torch
+import torch.nn.functional as F
+
+
+FRAME_HW = (480, 640)
+INFERENCE_HW = (384, 512)
+PATCH_HW = (16, 16)
+PATCH_GRID = tuple(size // patch for size, patch in zip(INFERENCE_HW, PATCH_HW))
 
 
 def normalize_semantic_scores(scores):
     """Upstream dense mask/class sums -> full class probability, with validity."""
     if scores.ndim != 4 or not torch.isfinite(scores).all() or (scores < 0).any():
         raise ValueError('Expected finite nonnegative BxCxHxW scores')
-    scores = scores.float()
+    return _normalize_class_mass(scores.float())
+
+
+def _normalize_class_mass(scores):
     total = scores.sum(dim=1, keepdim=True)
     valid = total[:, 0] > 1e-12
     return scores / total.clamp_min(1e-12), valid
+
+
+def configure_backbone_grid(backbone):
+    if tuple(backbone.backbone_meta()['patch_size']) != PATCH_HW:
+        raise ValueError('Expected the DINOv3 patch16 backbone')
+    # NICR delegates to timm EVA.set_input_size for patch and decoder grid metadata.
+    backbone.set_input_size(*INFERENCE_HW, patch_height=PATCH_HW[0], patch_width=PATCH_HW[1])
+    if tuple(backbone.backbone_meta()['grid_size']) != PATCH_GRID:
+        raise ValueError('IRSAFormer backbone did not adopt the 24x32 patch grid')
+    eva = backbone.model
+    rope = eva.rope
+    if rope is None:
+        raise ValueError('Expected DINOv3 rotary position embeddings')
+    if eva.dynamic_img_size:
+        # The locked ViT-L uses NHWC patch output. EVA._pos_embed reads H/W
+        # from it and creates RoPE from that shape on every stage-0 call.
+        if eva.patch_embed.flatten or eva.patch_embed.output_fmt != 'NHWC':
+            raise ValueError('Dynamic DINOv3 RoPE requires NHWC patch output')
+        embedding = rope.get_embed(shape=PATCH_GRID)
+    else:
+        if tuple(rope.feat_shape or ()) != PATCH_GRID:
+            raise ValueError('DINOv3 RoPE cache still uses the old patch grid')
+        embedding = rope.pos_embed_cached
+    if embedding is None or embedding.shape[0] != np.prod(PATCH_GRID):
+        raise ValueError('DINOv3 RoPE does not match the image token count')
+
+
+def resize_inference_batch(batch):
+    rgb, depth = batch['rgb'], batch['depth']
+    if rgb.shape != (1, 3, *FRAME_HW) or depth.shape != (1, 1, *FRAME_HW):
+        raise ValueError('IRSA input must be one 480x640 RGB-D frame')
+    rgb = F.interpolate(rgb, size=INFERENCE_HW, mode='bilinear', align_corners=False)
+    depth = F.interpolate(depth, size=INFERENCE_HW, mode='nearest-exact')
+
+    # Upstream no-GT postprocessing uses these copies for shape and reads the
+    # valid crop from Resize metadata. Give it the unpadded inference canvas.
+    h, w = INFERENCE_HW
+    preprocessing, = batch['_applied_preprocessing']
+    preprocessing = [dict(step, new_height=h, new_width=w,
+                          valid_region_slice_y=slice(0, h), valid_region_slice_x=slice(0, w))
+                     if step['type'] == 'Resize' else step for step in preprocessing]
+    return {**batch, 'rgb': rgb, 'depth': depth, 'rgb_fullres': rgb, 'depth_fullres': depth,
+            '_applied_preprocessing': [preprocessing]}
+
+
+def restore_frame_prediction(predicted):
+    scores = predicted['token_semantic_dense_softmax_scores_fullres']
+    panoptic = predicted['token_panoptic_segmentation']
+    if scores.shape != (1, 20, *INFERENCE_HW) or panoptic.shape != (1, *INFERENCE_HW):
+        raise ValueError('IRSA postprocessing must return the 384x512 inference canvas')
+    probability, valid = normalize_semantic_scores(scores)
+    semantic_index = predicted['token_semantic_dense_idx_fullres'].long()
+    in_range = (semantic_index >= 0) & (semantic_index < probability.shape[1])
+    selected = probability.gather(1, semantic_index.clamp(0, probability.shape[1]-1)[:, None])[:, 0]
+    if (valid & (~in_range | (selected != probability.amax(1)))).any():
+        raise RuntimeError('IRSA semantic index is not maximal on the inference grid')
+    probability = probability.masked_fill(~valid[:, None], 0)
+    probability = F.interpolate(probability, size=FRAME_HW, mode='bilinear', align_corners=False)
+    probability, valid = _normalize_class_mass(probability)
+    score, semantic_index = probability.max(dim=1)
+
+    # Integer pixel-center nearest neighbor, matching nearest-exact without casting IDs.
+    h, w = FRAME_HW
+    src_h, src_w = INFERENCE_HW
+    rows = ((2*torch.arange(h, device=panoptic.device) + 1)*src_h) // (2*h)
+    cols = ((2*torch.arange(w, device=panoptic.device) + 1)*src_w) // (2*w)
+    panoptic = panoptic.index_select(-2, rows).index_select(-1, cols)
+    predicted.update(token_semantic_dense_output_fullres=probability,
+                     token_semantic_dense_softmax_scores_fullres=probability,
+                     token_semantic_dense_idx_fullres=semantic_index,
+                     token_semantic_dense_score_fullres=score,
+                     token_semantic_dense_valid_fullres=valid,
+                     token_panoptic_segmentation_fullres=panoptic)
+    return predicted
 
 
 def instance_map(panoptic, labels, max_instances):
@@ -69,7 +153,8 @@ class IRSAFrameModel:
         self.delta_metadata = checkpoint.get('_delta')
         if not self.delta_metadata or not self.delta_metadata.get('backbone_name') or not self.delta_metadata.get('delta_prefixes'):
             raise ValueError('Expected the official delta checkpoint and its backbone metadata')
-        if 'large' not in self.delta_metadata['backbone_name'] or 'rgbd' not in self.args.input_modalities:
+        backbone_name = self.delta_metadata['backbone_name']
+        if 'dinov3_large' not in backbone_name or 'rgbd' not in self.args.input_modalities:
             raise ValueError('Checkpoint/config is not the selected Large RGB-D model')
         from nicr_scene_analysis_datasets import ScanNet
         canonical = {key.replace('_orig_mod.', ''): value for key, value in checkpoint['state_dict'].items()}
@@ -100,7 +185,9 @@ class IRSAFrameModel:
         if self.epoch is not None and self.model.mask_attention_controller is not None:
             self.attention_progress = min(1.0, max(0.0, int(self.epoch) / max(1, self.args.n_epochs)))
             self.model.update_mask_attention_controller(self.attention_progress)
-        self.model.eval().to('cuda')
+        self.model.eval()
+        configure_backbone_grid(self.model._encoder_backbone_refs[self.model.token_query_modality])
+        self.model.to('cuda')
         self.max_instances = int(self.model.decoders['panoptic_decoder'].postprocessing.max_instances_per_category)
         tasks = self.args.tasks
         self.args.tasks = ()  # Official no-GT sample recipe: do not generate targets.
@@ -123,7 +210,7 @@ class IRSAFrameModel:
 
     @torch.inference_mode()
     def predict(self, batch):
-        return self.model(batch, do_postprocessing=True)
+        return restore_frame_prediction(self.model(resize_inference_batch(batch), do_postprocessing=True))
 
 
 def check():

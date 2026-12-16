@@ -7,7 +7,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from irsa_frame import instance_map
+from irsa_frame import FRAME_HW, PATCH_GRID, instance_map
 from online_irsa import DESCRIPTOR_DIM, INSTANCE_CAPACITY
 
 
@@ -19,6 +19,10 @@ class InstanceFeatureCapture:
         backbone = model._encoder_backbone_refs[self.modality]
         meta = backbone.backbone_meta()
         self.grid_size = tuple(int(v) for v in meta['grid_size'])
+        if self.grid_size != PATCH_GRID:
+            raise ValueError('Appearance pooling requires the 24x32 inference grid')
+        # 16x16 inference pixels cover exactly 20x20 original pixels per patch.
+        self.pool_kernel = tuple(size // cells for size, cells in zip(FRAME_HW, self.grid_size))
         self.n_prefix = int(meta['n_prefix_tokens'])
         if int(backbone.embed_dim) != DESCRIPTOR_DIM:
             raise ValueError('Selected Large encoder no longer has1024 channels')
@@ -44,11 +48,9 @@ class InstanceFeatureCapture:
 
     def begin(self, frame, batch):
         self.calls, self.features = 0, None
-        # The installed no-GT preprocessor uses exactly the original depth grid.
-        # Reject a later resizing/padding change instead of silently misaligning masks.
-        if tuple(batch['rgb'].shape) != (1, 3, *frame.depth_m.shape):
-            raise ValueError('Appearance pooling requires the unchanged input grid')
-        if tuple(batch['depth'].shape) != (1, 1, *frame.depth_m.shape):
+        if frame.depth_m.shape != FRAME_HW or batch['rgb'].shape != (1, 3, *FRAME_HW):
+            raise ValueError('Appearance pooling requires the original 480x640 frame grid')
+        if batch['depth'].shape != (1, 1, *FRAME_HW):
             raise ValueError('Appearance depth grid differs from the original frame')
 
     def finish(self, predicted, semantic_valid, frame):
@@ -75,8 +77,8 @@ class InstanceFeatureCapture:
             item['descriptor_valid'] = False
             if not item['is_thing'] or item['valid_pixels'] < 16:
                 continue
-            weights = F.interpolate(torch.as_tensor(mask == identifier, device=features.device,
-                dtype=torch.float32)[None, None], size=self.grid_size, mode='area')[0, 0]
+            weights = F.avg_pool2d(torch.as_tensor(mask == identifier, device=features.device,
+                dtype=torch.float32)[None, None], kernel_size=self.pool_kernel)[0, 0]
             value = (features*weights[..., None]).sum((0, 1))/weights.sum().clamp_min(1e-12)
             norm = torch.linalg.vector_norm(value)
             if not torch.isfinite(value).all() or float(norm) <= 1e-12:

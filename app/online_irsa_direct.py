@@ -93,7 +93,6 @@ class IRSADirect:
                 np.random.set_state(outside_numpy)
 
     def predict(self, frame):
-        from irsa_frame import normalize_semantic_scores
         torch = self.torch
         if self.exit_code is not None:
             raise RuntimeError('IRSA adapter is closed')
@@ -112,19 +111,10 @@ class IRSADirect:
             predicted = self.model.predict(batch)
             torch.cuda.synchronize()
             model_s = time.perf_counter()-tick
-            probability, valid = normalize_semantic_scores(
-                predicted['token_semantic_dense_softmax_scores_fullres'])
+            probability = predicted['token_semantic_dense_softmax_scores_fullres']
+            valid = predicted['token_semantic_dense_valid_fullres']
             assert tuple(probability.shape) == (1, 20, *self.shape)
-            semantic_index = predicted['token_semantic_dense_idx_fullres'][0].long()
-            in_range = (semantic_index >= 0) & (semantic_index < probability.shape[1])
-            selected = probability[0].gather(0, semantic_index.clamp(0, probability.shape[1]-1)[None])[0]
-            # Normalization can round adjacent float32 scores into an exact tie.
-            # Accept any maximal class, while still rejecting every non-maximal class.
-            wrong = valid[0] & (~in_range | (selected != probability[0].amax(0)))
-            if wrong.any():
-                gap = probability[0].amax(0)[wrong]-selected[wrong]
-                raise RuntimeError('IRSA semantic index is not maximal: pixels='+str(int(wrong.sum()))+
-                                   ', max_probability_gap='+str(float(gap.max())))
+            assert tuple(valid.shape) == (1, *self.shape)
             probability_out = probability[0].cpu().numpy()
             valid_out = valid[0].cpu().numpy()
             instance_reply = {}
