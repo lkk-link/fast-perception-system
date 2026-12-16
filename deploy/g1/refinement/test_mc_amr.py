@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / path) for path in ('deploy/g1/app', 'deploy/g1/refinement', 'app', 'tools')]
 
 import irsa_device_handoff
+from batched_instance_evidence import install as batch_writes
 from irsa_frame import FRAME_HW, INFERENCE_HW, IRSAFrameModel
 from map_cube import VOXEL_SIZE_M
 from mc_amr import MCAMR
@@ -116,7 +117,7 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(weak, 0.)
         self.assertAlmostEqual(changed, .1)
         self.assertEqual(self.amr.choose(), FRAME_HW)
-        self.assertEqual(self.amr.weight, 1.)
+        self.assertEqual(self.amr.weight, 2.)
 
     def test_stable_risky_and_alternating_budget(self):
         for risks in ([(0, 0, 0)], [(0, 1, 0)], [(0, 0, 0), (1, 0, 1)]):
@@ -124,19 +125,95 @@ class ProbeTest(unittest.TestCase):
             high = []
             for i in range(400):
                 amr.probe.result[:] = torch.tensor(risks[i % len(risks)])
-                if amr.choose() == FRAME_HW:
+                native = amr.choose() == FRAME_HW
+                self.assertEqual(amr.weight, 2. if native else 1.)
+                if native:
                     high.append(i)
+                if (i + 1) % 25 == 0:
+                    self.assertEqual(len(high), 6 * ((i + 1) // 25))
             self.assertEqual(high[0], 0)
             self.assertLessEqual(max(np.diff(high)), 8)
-            self.assertGreaterEqual(len(high), 100)
-            self.assertLessEqual(len(high), 121)
-            self.assertEqual(amr.summary()['high_ratio'], len(high) / 400)
-        self.amr.credit = -100
-        for _ in range(7):
-            self.measure()
-            self.assertEqual(self.amr.choose(), INFERENCE_HW)
-        self.measure()
+            self.assertEqual(amr.summary()['high_ratio'], .24)
+            self.assertLessEqual(amr.summary()['probes'], 130)
+
+    def test_reveal_advances_refresh_without_raising_budget(self):
+        schedules = []
+        for reveal in (False, True):
+            amr = MCAMR('cpu')
+            high = []
+            for i in range(25):
+                amr.probe.result.zero_()
+                if reveal and i == 8:
+                    amr.probe.result[2] = .1
+                if amr.choose() == FRAME_HW:
+                    high.append(i)
+            schedules.append(high)
+        stable, changed = schedules
+        self.assertEqual(stable[:3], [0, 5, 9])
+        self.assertEqual(changed[:3], [0, 5, 8])
+        self.assertEqual(changed[3:], stable[3:])
+
+    def test_probe_uses_last_render_even_across_skipped_frames(self):
+        amr = MCAMR('cpu')
+        depth = torch.empty(FRAME_HW)
+        measured = []
+        with patch.object(amr.probe, 'remember', wraps=amr.probe.remember) as remember, \
+                patch.object(amr.probe, 'enqueue', wraps=amr.probe.enqueue) as enqueue:
+            for i in range(100):
+                amr.probe.result.fill_(float('nan'))
+                amr.enqueue(self.frame, self.state, self.instances, 7.)
+                self.assertEqual(enqueue.call_count, remember.call_count)
+                amr.choose()
+                if enqueue.call_count > len(measured):
+                    measured.append(float(i % 2))
+                    self.assertEqual(amr.previous_risk, (0., 0., measured[-1]))
+                # Change the borrowed buffer immediately after returning it.
+                depth.fill_(2.02 if i % 2 else 1.62)
+                amr.remember(self.frame, depth)
+                depth.zero_()
+        self.assertGreater(len(measured), 20)
+        self.assertLessEqual(len(measured), 35)
+        self.assertEqual(amr.summary()['probes'], len(measured))
+        self.assertEqual(amr.summary()['changed']['mean'], sum(measured) / len(measured))
+
+    def test_new_object_in_last_three_low_frames(self):
+        # A reveal just after the cold start spends the next refresh early.
+        self.probe.result[:] = torch.tensor([1., 0., 0.])
         self.assertEqual(self.amr.choose(), FRAME_HW)
+        self.probe.result.zero_()
+        keys = self.keys[:32]
+        slots, _ = self.state.addresses(keys)
+        projection = dict(voxel_indices=keys, surface_anchor_world=self.state.surface_anchor_world[slots],
+                          cleared_voxel_indices=keys[:0], reset_voxel_indices=keys[:0])
+        mask = np.full(FRAME_HW, 7, dtype=np.int64)
+        records = [dict(frame_instance_id=7, dataset_label=5)]
+        batched = OnlineInstances(self.state)
+        batch_writes(batched)
+        for i in range(1, 8):
+            self.assertEqual(self.amr.choose(), INFERENCE_HW)
+            self.assertEqual(self.amr.weight, 1.)
+            if i < 5:
+                continue
+            # No prior instance support. The first vote alone must suffice to
+            # associate the next view, even this late in the low run.
+            projection['evidence_weight'] = self.amr.weight
+            for layer in (self.instances, batched):
+                row = layer.update(frame(i), mask, records, projection, {7: [1., 0.]}, audit=True)
+                match, = row['associations']
+                self.assertEqual(match['global_id'], 1)
+                self.assertEqual(match['confirmed'], i == 7)
+                self.assertEqual(layer.objects[1]['confirmation_streak'], i - 4)
+                self.assertTrue((row['audit']['assigned_weights'] == 1.).all())
+                self.assertTrue((layer.candidate_counts[slots, 0] == i - 4).all())
+                if i > 5:
+                    self.assertEqual(match['geometry_probability'], 1.)
+        self.assertEqual(self.amr.choose(), FRAME_HW)
+        self.assertTrue((batched.export()['instance_id'] == 1).all())
+
+    def test_weight_validation(self):
+        for invalid in (0., -1., 2.01, float('inf'), float('nan')):
+            with self.assertRaisesRegex(ValueError, 'evidence weight'):
+                self.instances.update(self.frame, None, [], dict(evidence_weight=invalid))
 
     def test_fixed_interval_has_no_probe(self):
         with patch('mc_amr.MapProbe', side_effect=AssertionError('map access')):
@@ -144,7 +221,7 @@ class ProbeTest(unittest.TestCase):
             for i in range(20):
                 fixed.enqueue(None, None, None, None)
                 self.assertEqual(fixed.choose(), FRAME_HW if i % 4 == 0 else INFERENCE_HW)
-                self.assertAlmostEqual(fixed.weight, (1., .4, .24, .144)[i % 4])
+                self.assertEqual(fixed.weight, 2. if i % 4 == 0 else 1.)
                 fixed.remember(None, None)
         self.assertEqual(fixed.summary()['high_ratio'], .25)
         with self.assertRaises(ValueError):
@@ -167,6 +244,14 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(amr.previous_risk, (0., 0., 0.))
 
 
+def mock_rope(shape):
+    # Nonconstant coordinate values expose stale or corrupted cache entries.
+    h, w = shape
+    y, x = torch.meshgrid(torch.arange(h), torch.arange(w), indexing='ij')
+    phase = torch.stack((x, y, x/w, y/h), -1).reshape(-1, 4)
+    return torch.cat((phase.sin(), phase.cos()), 1)
+
+
 class MockIRSAFormer:
     """A sticky stage-0 RoPE plus live TokenEncoder, EoMT and decoder grid checks."""
     token_query_modality = 'rgbd'
@@ -177,7 +262,7 @@ class MockIRSAFormer:
         self.encoder = NS(register_forward_hook=Mock())
         self.mask_attention_controller = NS(progress=14/25, build_mask=Mock(side_effect=self.build_mask))
         self.patch = NS(flatten=not dynamic, output_fmt='NHWC' if dynamic else 'NLC')
-        self.rope = NS(feat_shape=None, get_embed=Mock(side_effect=lambda shape: torch.zeros(np.prod(shape), 8)))
+        self.rope = NS(feat_shape=None, get_embed=Mock(side_effect=mock_rope))
         self.backbone = NS(embed_dim=DESCRIPTOR_DIM, backbone_meta=self.meta,
                            set_input_size=self.set_size,
                            model=NS(dynamic_img_size=dynamic, patch_embed=self.patch, rope=self.rope))
@@ -222,8 +307,14 @@ class MockIRSAFormer:
             assert self.rope.pos_embed_cached.shape[0] == self.patch.num_patches
         assert self.mask_attention_controller.progress == 14/25
         self.grids.append(grid)
-        tokens = torch.ones(1, 5 + self.patch.num_patches, DESCRIPTOR_DIM)
-        tokens[:, :5] = 0
+        # Same physical quadrants at either grid. Reverse patch magnitudes
+        # across resolutions to expose missing per-patch normalization.
+        tokens = torch.zeros(1, 5 + self.patch.num_patches, DESCRIPTOR_DIM)
+        patches = tokens[0, 5:].view(*grid, DESCRIPTOR_DIM)
+        mid_y, mid_x = grid[0] // 2, grid[1] // 2
+        scale = 8. if (h, w) == FRAME_HW else .125
+        patches[:mid_y, :mid_x, 0] = patches[:mid_y, mid_x:, 2] = scale
+        patches[mid_y:, :mid_x, 1] = patches[mid_y:, mid_x:, 3] = 1. / scale
         mask = self.mask_attention_controller.build_mask(tokens[:, 5:], self.meta()['grid_size'])
         assert mask.shape[2:] == grid
         hook, = self.encoder.register_forward_hook.call_args.args
@@ -289,10 +380,15 @@ class SwitchingTest(unittest.TestCase):
             model = worker.model.model
             controller = model.mask_attention_controller
             plan = MCAMR('cpu', 'fixed_interval')
-            sample = frame()
+            state, instances, keys = plane()
+            slots, _ = state.addresses(keys)
+            trace = dict(voxel_indices=keys, surface_anchor_world=state.surface_anchor_world[slots],
+                         cleared_voxel_indices=keys[:0], reset_voxel_indices=keys[:0])
             for i in range(20):
+                sample = frame(i)
                 hw = FRAME_HW if i % 2 == 0 else INFERENCE_HW
                 plan.choose = lambda: hw
+                plan.weight = 2. if hw == FRAME_HW else 1.
                 p, valid, info = worker.predict(sample, amr=plan)
                 self.assertEqual(p.shape, (20, *FRAME_HW))
                 self.assertTrue(valid.all())
@@ -303,6 +399,24 @@ class SwitchingTest(unittest.TestCase):
                 self.assertEqual(out['frame_instance_id'].shape, FRAME_HW)
                 self.assertEqual(out['segments'][1]['panoptic_id'], 2**40 + 1)
                 self.assertEqual(out['descriptor_source']['patch_grid_hw'], list(model.grids[-1]))
+                expected_rope = mock_rope(model.grids[-1])
+                cached = worker.model.dynamic_rope[hw] if dynamic else model.rope.pos_embed_cached
+                torch.testing.assert_close(cached, expected_rope, rtol=0, atol=0)
+                torch.testing.assert_close(model.backbone._rope, expected_rope, rtol=0, atol=0)
+                # A shifting vertical boundary changes the physical area by
+                # seven columns. The patch count and scale must cancel out.
+                extra = 32 if hw == FRAME_HW else 25
+                for identifier, area in ((1, [320, 320, extra, extra]), (2, [0, 0, 1, 1])):
+                    expected = np.zeros(DESCRIPTOR_DIM, np.float32)
+                    expected[:4] = area
+                    np.testing.assert_allclose(out['descriptors'][identifier],
+                                               expected / np.linalg.norm(expected), atol=1e-6)
+                trace['evidence_weight'] = info['evidence_weight']
+                row = instances.update(sample, out['frame_instance_id'], out['segments'],
+                                       trace, out['descriptors'])
+                self.assertEqual([a['global_id'] for a in row['associations']], [1, 2])
+                self.assertEqual(row['active_objects'], 2 if i >= 2 else 0)
+            self.assertEqual([o['observations'] for o in instances.objects.values()], [20, 20])
             self.assertIs(model.mask_attention_controller, controller)
             self.assertEqual(controller.build_mask.call_count, 20)
             self.assertEqual(model.grids, [(30, 40), (20, 26)] * 10)
@@ -422,7 +536,7 @@ class PipelineTest(unittest.TestCase):
         self.assertIs(mapping.mapper.add_depth_frame.call_args.args[0], inputs['depth'])
         return info
 
-    def test_batched_wrong_low_votes_and_scene_reset(self):
+    def test_batched_resolution_weights_and_scene_reset(self):
         worker = mock_worker()
         self.addCleanup(worker.close)
         options = self.sim.load_local_profile(self.profile)
@@ -433,25 +547,27 @@ class PipelineTest(unittest.TestCase):
         local.start_pipeline(instances)
         first = self.send(0, mapping, instances, worker, local)
         self.assertEqual(first['inference_hw'], FRAME_HW)
-        self.assertEqual(first['evidence_weight'], 1.)
-        # Force the longest possible low streak. The mock moves the boundary
-        # one voxel left and flips the semantic winner on every low frame.
-        mapping.amr.credit = -100
-        weights = []
-        for i in range(1, 8):
-            info = self.send(i, mapping, instances, worker, local)
-            self.assertEqual(info['inference_hw'], INFERENCE_HW)
-            weights.append(info['evidence_weight'])
-        np.testing.assert_allclose(weights, [.4 * .6**k for k in range(7)])
-        self.assertLess(sum(weights), 1.)
+        self.assertEqual(first['evidence_weight'], 2.)
+        # Almost all of this synthetic map is unknown. The second frame
+        # triggers an early refresh, then seven consecutive low frames.
+        second = self.send(1, mapping, instances, worker, local)
+        self.assertEqual(second['inference_hw'], FRAME_HW)
+        self.assertFalse(instances.objects[1]['confirmed'])
         cell = torch.tensor([[3, 0, 50]])
         slot = mapping.state.addresses(cell)[0][0]
-        self.assertEqual(mapping.state.observation_count[slot], 8)
-        self.assertEqual(mapping.state.weighted_sum[slot].argmax(), 4)
-        self.assertAlmostEqual(mapping.state.weighted_sum[slot, 5].item(), sum(weights), places=6)
-        self.assertEqual(instances.candidate_ids[slot].tolist(), [1, 2, 0])
-        torch.testing.assert_close(instances.candidate_counts[slot], torch.tensor([1., sum(weights), 0.]))
-        self.assertEqual(worker.metadata['mc_amr']['high'], 1)
+        for low in range(1, 8):
+            info = self.send(low + 1, mapping, instances, worker, local)
+            self.assertEqual(info['inference_hw'], INFERENCE_HW)
+            self.assertEqual(info['evidence_weight'], 1.)
+            # The mock moves one boundary voxel and flips the semantic
+            # label. Two native votes beat three lows, but not five.
+            self.assertTrue(instances.objects[1]['confirmed'])
+            self.assertEqual(mapping.state.observation_count[slot], 2 + low)
+            self.assertEqual(mapping.state.weight[slot], 4 + low)
+            self.assertEqual(mapping.state.weighted_sum[slot, 4:6].tolist(), [4., low])
+            self.assertEqual(instances.candidate_ids[slot].tolist(), [1, 2, 0])
+            self.assertEqual(instances.candidate_counts[slot].tolist(), [4., low, 0.])
+        self.assertEqual(worker.metadata['mc_amr']['high'], 2)
         # The evaluator retains this same worker across scenes.
         worker.sequence = 0
         new_map = self.mapping()
@@ -469,8 +585,13 @@ class PipelineTest(unittest.TestCase):
         mapping = self.mapping()
         instances = OnlineInstances(mapping.state)
         with patch('mc_amr.MapProbe', side_effect=AssertionError('unexpected probe')):
-            sizes = [self.send(i, mapping, instances, worker, local)['inference_hw'] for i in range(5)]
+            records = [self.send(i, mapping, instances, worker, local) for i in range(5)]
+        sizes = [row['inference_hw'] for row in records]
         self.assertEqual(sizes, [FRAME_HW, INFERENCE_HW, INFERENCE_HW, INFERENCE_HW, FRAME_HW])
+        self.assertEqual([row['evidence_weight'] for row in records], [2., 1., 1., 1., 2.])
+        slot = mapping.state.addresses(torch.tensor([[3, 0, 50]]))[0][0]
+        self.assertEqual(mapping.state.weighted_sum[slot, 4:6].tolist(), [4., 3.])
+        self.assertEqual(instances.candidate_counts[slot].tolist(), [4., 3., 0.])
 
 
 if __name__ == '__main__':

@@ -206,8 +206,8 @@ class OnlineInstances:
             raise ValueError('Instance frames require increasing timestamps and distinct IDs')
         # Both the per-mask and batched writers use _write on this serial frame.
         self._evidence_weight = float(projection.get('evidence_weight', 1.))
-        if not 0. < self._evidence_weight <= 1.:
-            raise ValueError('Instance evidence weight must be in (0, 1]')
+        if not 0. < self._evidence_weight <= 2.:
+            raise ValueError('Instance evidence weight must be in (0, 2]')
         mask = torch.as_tensor(frame_instances, device=self.device)
         if mask.shape != frame.depth_m.shape or mask.dtype not in (torch.uint16, torch.int32, torch.int64):
             raise ValueError('Frame instances must be an aligned integer HxW map')

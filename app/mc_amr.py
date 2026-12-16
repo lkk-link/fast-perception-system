@@ -51,8 +51,8 @@ class MapProbe:
             self.index_size = n
         block = keys >> 3
         pos = torch.searchsorted(self.codes, _block_code(block)).clamp_max_(n - 1)
-        slots = self.slots[pos]
-        found = (blocks[slots] == block).all(1)
+        slots = self.slots.index_select(0, pos)
+        found = (blocks.index_select(0, slots) == block).all(1)
         x, y, z = (keys & 7).unbind(1)
         return slots * 512 + x * 64 + y * 8 + z, found
 
@@ -95,8 +95,8 @@ class MapProbe:
         if not size:
             return torch.zeros_like(ids, dtype=torch.bool)
         rows = ids if size >= capacity else ids.clamp_max(size - 1)
-        counts = instances.candidate_counts[rows]
-        other = instances.other_count[rows]
+        counts = instances.candidate_counts.index_select(0, rows)
+        other = instances.other_count.index_select(0, rows)
         votes = counts.topk(2, dim=1).values
         total = counts.sum(1) + other
         gap = votes[:, 0] - torch.maximum(votes[:, 1], other)
@@ -108,40 +108,57 @@ class MapProbe:
         xyz, depth, changed = self._project(frame)
         valid = (depth > 0) & (depth <= max_depth)
         ids, found = self._lookup(state, (xyz / state.voxel_size).floor().long())
-        mass = state.weight[ids]
-        known = found & state.anchor_valid[ids] & ~state.blocked[ids] & (mass > 0)
+        mass = state.weight.index_select(0, ids)
+        known = (found & state.anchor_valid.index_select(0, ids)
+                 & ~state.blocked.index_select(0, ids) & (mass > 0))
         # C2: at least one vote and a top-two gap of 25% of the total mass.
         # Wall/floor need only semantic evidence. For things include evicted
         # candidate mass as a possible competing instance.
-        sem, labels = state.weighted_sum[ids].topk(2, dim=1)
+        sem, labels = state.weighted_sum.index_select(0, ids).topk(2, dim=1)
         semantic_ok = (mass >= 1) & (sem[:, 0] - sem[:, 1] >= .25 * mass)
         instance_ok = self._instance_support(instances, ids, len(state.weight))
         certified = semantic_ok & ((labels[:, 0] < 2) | instance_ok)
-        flags = torch.stack((~known, known & ~certified, changed))
-        fractions = (flags & valid).sum(1, dtype=torch.float32) / valid.sum(dtype=torch.float32).clamp_min(1)
+        flags = torch.stack((~known, known & ~certified, changed, valid))
+        counts = (flags & valid).sum(1, dtype=torch.float32)
+        fractions = counts[:3] / counts[3].clamp_min(1)
         self.result.copy_(fractions, non_blocking=True)
 
 
 class MCAMR:
-    """One serial mapping stream. Credit is in twentieths of a native frame."""
+    """One serial mapping stream. Risk moves a refresh within a fixed budget."""
+
+    # Charge 25 units for a native frame, earn 6 per frame at every risk level.
+    # Probe only near the nominal refresh: early on a reveal, on budget for
+    # persistent risk, or unconditionally after half a frame of extra credit.
+    EARN, COST = 6, 25
+    EARLY, DEADLINE = 20, 28
+    MAX_GAP = 8
 
     def __init__(self, device, mode=DEFAULT_MODE):
         if mode not in ('map_certified', 'fixed_interval'):
             raise ValueError(f'Unknown MC-AMR mode {mode!r}')
         self.mode = mode
         self.probe = MapProbe(device) if mode == 'map_certified' else None
-        self.frames = self.high = self.credit = self.lows = 0
+        self.frames = self.high = self.credit = self.lows = self.probes = 0
         self.weight = 1.
         self.previous_risk = (0., 0., 0.)
         self.totals = np.zeros(3)
         self.peaks = np.zeros(3)
 
+    def _needs_probe(self):
+        # Same decision at previous render, current enqueue and pre-forward
+        # fence. At startup allow an immediate second refresh on a sudden reveal.
+        if self.probe is None or not self.frames or self.lows >= self.MAX_GAP - 1:
+            return False
+        earliest = self.EARN if self.high == 1 else self.EARLY
+        return earliest <= self.credit + self.EARN < self.DEADLINE
+
     def enqueue(self, frame, state, instances, max_depth):
-        if self.probe is not None and self.frames:
+        if self._needs_probe():
             self.probe.enqueue(frame, state, instances, max_depth)
 
     def remember(self, frame, rendered):
-        if self.probe is not None:
+        if self._needs_probe():
             self.probe.remember(frame, rendered)
 
     def choose(self):
@@ -151,24 +168,26 @@ class MCAMR:
         elif self.frames == 0:
             native = True
         else:
-            unknown, weak, changed = self.probe.result.tolist()
-            risk = (unknown, weak, changed)
-            self.totals += risk
-            self.peaks = np.maximum(self.peaks, risk)
-            # Refill at 25% in stable views, 30% in risky views. An abrupt
-            # reveal or occlusion may borrow one refresh, then repay the debt.
-            risky = unknown >= .18 or weak >= .25 or changed >= .05
-            urgent = (unknown - self.previous_risk[0] >= .18 or
-                      changed - self.previous_risk[2] >= .05)
-            self.previous_risk = risk
-            self.credit += 6 if risky else 5
-            threshold = 5 if urgent else 15 if risky else 20
-            native = self.credit >= threshold or self.lows >= 7
+            credit = self.credit + self.EARN
+            native = credit >= self.DEADLINE or self.lows >= self.MAX_GAP - 1
+            if self._needs_probe():
+                unknown, weak, changed = self.probe.result.tolist()
+                risk = (unknown, weak, changed)
+                self.probes += 1
+                self.totals += risk
+                self.peaks = np.maximum(self.peaks, risk)
+                risky = unknown >= .18 or weak >= .25 or changed >= .05
+                urgent = (unknown - self.previous_risk[0] >= .18 or
+                          changed - self.previous_risk[2] >= .05)
+                self.previous_risk = risk
+                native = urgent or (risky and credit >= self.COST)
+            self.credit = credit
             if native:
-                self.credit -= 20
+                self.credit -= self.COST
         self.frames += 1
         self.high += int(native)
-        self.weight = 1. if native else .4 * .6**self.lows
+        # Evidence mass only. Each observation still counts as one frame.
+        self.weight = 2. if native else 1.
         self.lows = 0 if native else self.lows + 1
         return FRAME_HW if native else INFERENCE_HW
 
@@ -176,7 +195,8 @@ class MCAMR:
         stats = dict(mode=self.mode, high=self.high, low=self.frames - self.high,
                      high_ratio=self.high / max(1, self.frames))
         if self.probe is not None:
+            stats['probes'] = self.probes
             for i, key in enumerate(('unknown', 'weak', 'changed')):
-                stats[key] = dict(mean=float(self.totals[i]) / max(1, self.frames - 1),
+                stats[key] = dict(mean=float(self.totals[i]) / max(1, self.probes),
                                   peak=float(self.peaks[i]))
         return stats
