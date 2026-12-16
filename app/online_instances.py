@@ -312,7 +312,7 @@ class OnlineInstances:
                 self.objects[identifier] = dict(global_id=identifier, status='tentative',
                     first_seen_ns=int(frame.timestamp_ns), last_seen_ns=int(frame.timestamp_ns),
                     observations=0, confirmation_streak=0, last_observed_step=-1, confirmed=False,
-                    class_counts={}, descriptor=[], points_world=[], missing_since_ns=None)
+                    class_counts={}, confidence=1e-6, descriptor=[], points_world=[], missing_since_ns=None)
                 created.append(identifier)
             if identifier > 0:
                 if reason == 'appearance_and_shape_reidentified': recovered.append(identifier)
@@ -327,6 +327,8 @@ class OnlineInstances:
                 obj['missing_since_ns'] = None
                 class_id = str(int(records[item['local_id']].get('dataset_label', 0)))
                 obj['class_counts'][class_id] = obj['class_counts'].get(class_id, 0)+1
+                majority_votes = max(obj['class_counts'].values(), default=0)
+                obj['confidence'] = float(min(1.0, max(1e-6, majority_votes/(obj['observations']+3.0))))
                 if item['descriptor'] is not None:
                     old = np.asarray(obj['descriptor'], np.float32)
                     mixed = item['descriptor'] if not old.size else .9*old+.1*item['descriptor']
