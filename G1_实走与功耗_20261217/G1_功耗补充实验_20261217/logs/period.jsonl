@@ -1,0 +1,2 @@
+{"command_ms": 100, "window_s": 30, "rows": 250, "valid": 250, "mean_ms": 120.45368473895581, "min_ms": 116.036689, "max_ms": 125.104603, "passed": false}
+{"command_ms": 81, "window_s": 30, "rows": 297, "valid": 297, "mean_ms": 101.28170716891891, "min_ms": 97.163479, "max_ms": 107.08796099999999, "passed": true}

@@ -1,0 +1,5 @@
+SUPPLEMENTAL: actual host tegrastats interval 81 ms instead of 100 ms. No threshold changes.
+Results /home/unitree/g1_stock_20261217.0SqYkX/power_02/adjusted_81ms/20261217T043734_271207Z
+Running preflight
+preflight {"status": "OK", "reason": "", "epoch_ns": 1797482261456583457}
+Verified archive /home/unitree/g1_stock_20261217.0SqYkX/power_02/adjusted_81ms/20261217T043734_271207Z.tar.gz

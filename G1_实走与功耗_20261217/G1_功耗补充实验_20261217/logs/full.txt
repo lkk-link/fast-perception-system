@@ -1,0 +1,25 @@
+SUPPLEMENTAL: actual host tegrastats interval 81 ms instead of 100 ms. No threshold changes.
+Results /home/unitree/g1_stock_20261217.0SqYkX/power_02/adjusted_81ms/20261217T043752_427645Z
+Running preflight
+preflight {"status": "OK", "reason": "", "epoch_ns": 1797482279428784052}
+Running smoke
+smoke {"status": "OK", "reason": "", "epoch_ns": 1797482380651465099}
+Running idle
+idle {"status": "OK", "reason": "", "epoch_ns": 1797482411212401128}
+Running p0_dense_480
+p0_dense_480 {"status": "OK", "reason": "", "epoch_ns": 1797482693924064657}
+Running p0_uniform_384
+p0_uniform_384 {"status": "OK", "reason": "", "epoch_ns": 1797482908998052973}
+Running p0_uniform_320
+p0_uniform_320 {"status": "OK", "reason": "", "epoch_ns": 1797483087275018104}
+Running p0_map_certified
+p0_map_certified {"status": "OK", "reason": "", "epoch_ns": 1797483291425707264}
+Running p0_fixed_interval
+p0_fixed_interval {"status": "OK", "reason": "", "epoch_ns": 1797483495195674946}
+Running p1_k300_uniform_384
+p1_k300_uniform_384 {"status": "OK", "reason": "", "epoch_ns": 1797483688735601110}
+Running p1_k300_dense_480
+p1_k300_dense_480 {"status": "OK", "reason": "", "epoch_ns": 1797483928006907628}
+Running p2_rolling
+p2_rolling {"status": "OK", "reason": "", "epoch_ns": 1797484619605987312}
+Verified archive /home/unitree/g1_stock_20261217.0SqYkX/power_02/adjusted_81ms/20261217T043752_427645Z.tar.gz

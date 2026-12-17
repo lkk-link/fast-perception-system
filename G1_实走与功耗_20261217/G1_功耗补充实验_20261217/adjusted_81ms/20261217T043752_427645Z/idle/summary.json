@@ -1,0 +1,13 @@
+{
+  "duration_s": 30.003406841000015,
+  "measured": 0,
+  "power_samples": 299,
+  "power_w": 4.928347826086954,
+  "power_span_s": 29.924570374,
+  "energy_j": 147.34322412445303,
+  "max_temp_c": 58.062,
+  "peak_used_mib": 3167.40234375,
+  "peak_swap_growth_mib": 0.0,
+  "peak_pool_mib": 0.0,
+  "peak_gr3d_mhz": 0
+}

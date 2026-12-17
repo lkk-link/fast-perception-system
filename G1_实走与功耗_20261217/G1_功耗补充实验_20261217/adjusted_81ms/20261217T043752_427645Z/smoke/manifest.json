@@ -1,0 +1,26 @@
+{
+  "suite": "full",
+  "input": "/home/unitree/g1_stock_20261217.0SqYkX/assets/runs/field01/input_received",
+  "precision": "fp16",
+  "low_res": "320x416",
+  "temp_c": 95.0,
+  "frames": 10,
+  "warmup": 0,
+  "seconds": 0,
+  "probe_k300": false,
+  "rolling": true,
+  "mode": "fixed_interval",
+  "name": "smoke",
+  "matched_high": [
+    0,
+    5
+  ],
+  "base": "ba22786b1f6dcbe630814d38971331ebfb847553",
+  "commit": "77c7e1063b1711a7e0e6374dfc4e68e7d2319386",
+  "git_dirty": false,
+  "config_sha256": "ff506e15f9a68bea5e0b2da1c890fffbfe3bd46552d360a837312a75d9f0e5e0",
+  "model_lock_sha256": "4c730eeb4fd29dffab5d5be785cf391e34c2dbbbda26dae51d213c80d7d84508",
+  "voxel_m": 0.04,
+  "cube_side_m": 3.0,
+  "epoch_ns": 1797482280188496739
+}

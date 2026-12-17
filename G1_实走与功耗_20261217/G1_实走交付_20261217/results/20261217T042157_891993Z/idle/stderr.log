@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/unitree/g1_field_20261217.FpcSTppD/fast-perception-system/deploy/g1/app/bench_onboard_orin.py", line 103, in group
+    validate(folder)
+  File "/home/unitree/g1_field_20261217.FpcSTppD/fast-perception-system/deploy/g1/app/orin_records.py", line 190, in validate
+    raise ValueError('Insufficient 30 s idle samples')
+ValueError: Insufficient 30 s idle samples

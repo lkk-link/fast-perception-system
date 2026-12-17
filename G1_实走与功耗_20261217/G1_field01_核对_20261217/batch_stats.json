@@ -1,0 +1,63 @@
+{
+  "synced": 234,
+  "processed": 194,
+  "received": 193,
+  "missing_after_commit": [
+    {
+      "source_index": 9,
+      "map_version": 7
+    }
+  ],
+  "queue_replaced": 40,
+  "last_short_test_source": 216,
+  "short_test_order_verified": [
+    "p0_dense_480",
+    "p0_fixed_interval",
+    "p0_map_certified",
+    "p0_uniform_320",
+    "p0_uniform_384",
+    "p1_k300_dense_480",
+    "p1_k300_uniform_384"
+  ],
+  "short_test_hd_overlap": 23,
+  "short_test_hd_only_mc": [
+    41,
+    55,
+    76,
+    80,
+    87,
+    92,
+    96,
+    101,
+    106,
+    117,
+    143,
+    145,
+    201
+  ],
+  "short_test_hd_only_fixed": [
+    43,
+    57,
+    77,
+    82,
+    86,
+    91,
+    98,
+    103,
+    107,
+    116,
+    142,
+    147,
+    203
+  ],
+  "processing_ms": {
+    "n": 194,
+    "median": 654.9856165,
+    "p95_linear": 1303.90142535
+  },
+  "scheduled_to_reader_ms": {
+    "n": 193,
+    "median": 1556.519943,
+    "p95_linear": 2330.5306413999997
+  }
+}

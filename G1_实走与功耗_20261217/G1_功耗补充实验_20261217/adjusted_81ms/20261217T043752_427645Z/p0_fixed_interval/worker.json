@@ -1,0 +1,13 @@
+{
+  "frames": 180,
+  "duration_s": 112.0444569350002,
+  "amr": {
+    "mode": "fixed_interval",
+    "high": 43,
+    "low": 137,
+    "high_ratio": 0.2388888888888889
+  },
+  "irsa_log": "/home/unitree/g1_stock_20261217.0SqYkX/assets/runs/orin_20261217T043752_427645Z/p0_fixed_interval/irsa_direct.log",
+  "recycled": 14905,
+  "native_cleared": 3770
+}

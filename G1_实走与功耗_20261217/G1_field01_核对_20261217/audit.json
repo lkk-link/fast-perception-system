@@ -1,0 +1,15 @@
+{
+  "G1_实走交付_20261217": {
+    "zip_sha256": "0fcec239b64abc4d14ec7eb3b72ddae9de74cbfc155aab6cb04e1dbee91423a7",
+    "files": 694,
+    "bytes": 2308139081
+  },
+  "G1_功耗补充实验_20261217": {
+    "zip_sha256": "474cbf1479ecce86a9a642440c7418a58ab09a7d8528a230a0edddb9e08ebc53",
+    "files": 293,
+    "bytes": 15305714
+  },
+  "raw_verified": 2660,
+  "standard_mirror_identical": true,
+  "field_inputs_verified": 194
+}

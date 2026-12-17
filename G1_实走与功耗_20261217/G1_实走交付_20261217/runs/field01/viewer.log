@@ -1,0 +1,3 @@
+Map viewer at http://127.0.0.1:8765/
+1797480916.205699 [78]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+Subscribed to /fast_perception/run_a4f1ad60051b/map

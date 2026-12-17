@@ -1,0 +1,139 @@
+{
+  "base": "ba22786b1f6dcbe630814d38971331ebfb847553",
+  "epoch_ns": 1797482253870011105,
+  "commit": "77c7e1063b1711a7e0e6374dfc4e68e7d2319386",
+  "git_dirty": false,
+  "git_status": {
+    "code": 0,
+    "output": "",
+    "error": ""
+  },
+  "git_error": "",
+  "python": "3.10.12 (main, Nov  6 2024, 20:22:13) [GCC 11.4.0]",
+  "platform": "Linux-5.10.104-tegra-aarch64-with-glibc2.35",
+  "machine": "aarch64",
+  "config_sha256": "ff506e15f9a68bea5e0b2da1c890fffbfe3bd46552d360a837312a75d9f0e5e0",
+  "model_lock_sha256": "4c730eeb4fd29dffab5d5be785cf391e34c2dbbbda26dae51d213c80d7d84508",
+  "disk": {
+    "total": 2015181778944,
+    "used": 92896022528,
+    "free": 1839767814144
+  },
+  "l4t": "# R35 (release), REVISION: 3.1, GCID: 32827747, BOARD: t186ref, EABI: aarch64, DATE: Sun Mar 19 15:19:21 UTC 2023",
+  "jetpack": {
+    "code": 1,
+    "output": "",
+    "error": "dpkg-query: no packages found matching nvidia-jetpack"
+  },
+  "l4t_core": {
+    "code": 0,
+    "output": "nvidia-l4t-core",
+    "error": ""
+  },
+  "tensorrt": {
+    "code": 1,
+    "output": "",
+    "error": "dpkg-query: no packages found matching libnvinfer*"
+  },
+  "cuda_toolkit": {
+    "code": 0,
+    "output": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2023 NVIDIA Corporation\nBuilt on Tue_Aug_15_22:08:11_PDT_2023\nCuda compilation tools, release 12.2, V12.2.140\nBuild cuda_12.2.r12.2/compiler.33191640_0",
+    "error": ""
+  },
+  "nvpmodel": {
+    "code": 0,
+    "output": "NVPM VERB: Config file: /etc/nvpmodel.conf\nNVPM VERB: parsing done for /etc/nvpmodel.conf\nNVPM VERB: Current mode: NV Power Mode: MAXN\n0\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_0: PATH /sys/devices/system/cpu/cpu0/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_1: PATH /sys/devices/system/cpu/cpu1/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_2: PATH /sys/devices/system/cpu/cpu2/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_3: PATH /sys/devices/system/cpu/cpu3/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_4: PATH /sys/devices/system/cpu/cpu4/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_5: PATH /sys/devices/system/cpu/cpu5/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_6: PATH /sys/devices/system/cpu/cpu6/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM CPU_ONLINE: ARG CORE_7: PATH /sys/devices/system/cpu/cpu7/online: REAL_VAL: 1 CONF_VAL: 1\nNVPM VERB: PARAM FBP_POWER_GATING: ARG FBP_PG_MASK: PATH /sys/devices/gpu.0/fbp_pg_mask: REAL_VAL: 2 CONF_VAL: 2\nNVPM VERB: PARAM TPC_POWER_GATING: ARG TPC_PG_MASK: PATH /sys/devices/gpu.0/tpc_pg_mask: REAL_VAL: 240 CONF_VAL: 240\nNVPM VERB: PARAM GPU_POWER_CONTROL_ENABLE: ARG GPU_PWR_CNTL_EN: PATH /sys/devices/gpu.0/power/control: REAL_VAL: auto CONF_VAL: on\nNVPM VERB: PARAM CPU_A78_0: ARG MIN_FREQ: PATH /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq: REAL_VAL: 729600 CONF_VAL: 729600\nNVPM VERB: PARAM CPU_A78_0: ARG MAX_FREQ: PATH /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq: REAL_VAL: 1984000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM CPU_A78_1: ARG MIN_FREQ: PATH /sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq: REAL_VAL: 729600 CONF_VAL: 729600\nNVPM VERB: PARAM CPU_A78_1: ARG MAX_FREQ: PATH /sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq: REAL_VAL: 1984000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM GPU: ARG MIN_FREQ: PATH /sys/devices/17000000.ga10b/devfreq_dev/min_freq: REAL_VAL: 306000000 CONF_VAL: 0\nNVPM VERB: PARAM GPU: ARG MAX_FREQ: PATH /sys/devices/17000000.ga10b/devfreq_dev/max_freq: REAL_VAL: 918000000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM GPU_POWER_CONTROL_DISABLE: ARG GPU_PWR_CNTL_DIS: PATH /sys/devices/gpu.0/power/control: REAL_VAL: auto CONF_VAL: auto\nNVPM VERB: PARAM EMC: ARG MAX_FREQ: PATH /sys/kernel/nvpmodel_emc_cap/emc_iso_cap: REAL_VAL: 0 CONF_VAL: 0\nNVPM VERB: PARAM DLA0_CORE: ARG MAX_FREQ: PATH /sys/devices/platform/13e40000.host1x/15880000.nvdla0/acm/clk_cap/dla0_core: REAL_VAL: 614400000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM DLA1_CORE: ARG MAX_FREQ: PATH /sys/devices/platform/13e40000.host1x/158c0000.nvdla1/acm/clk_cap/dla1_core: REAL_VAL: 614400000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM DLA0_FALCON: ARG MAX_FREQ: PATH /sys/devices/platform/13e40000.host1x/15880000.nvdla0/acm/clk_cap/dla0_falcon: REAL_VAL: 294400000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM DLA1_FALCON: ARG MAX_FREQ: PATH /sys/devices/platform/13e40000.host1x/158c0000.nvdla1/acm/clk_cap/dla1_falcon: REAL_VAL: 294400000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM PVA0_VPS: ARG MAX_FREQ: PATH /sys/devices/platform/13e40000.host1x/16000000.pva0/acm/clk_cap/pva0_vps: REAL_VAL: 704000000 CONF_VAL: 9223372036854775807\nNVPM VERB: PARAM PVA0_AXI: ARG MAX_FREQ: PATH /sys/devices/platform/13e40000.host1x/16000000.pva0/acm/clk_cap/pva0_cpu_axi: REAL_VAL: 486400000 CONF_VAL: 9223372036854775807",
+    "error": ""
+  },
+  "clocks": {
+    "code": 0,
+    "output": "SOC family:tegra234  Machine:NVIDIA Orin NX Developer Kit\nOnline CPUs: 0-7\ncpu0: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1881600 IdleStates: WFI=1 c7=1 \ncpu1: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1984000 IdleStates: WFI=1 c7=1 \ncpu2: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1984000 IdleStates: WFI=1 c7=1 \ncpu3: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1984000 IdleStates: WFI=1 c7=1 \ncpu4: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1036800 IdleStates: WFI=1 c7=1 \ncpu5: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1984000 IdleStates: WFI=1 c7=1 \ncpu6: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1984000 IdleStates: WFI=1 c7=1 \ncpu7: Online=1 Governor=schedutil MinFreq=729600 MaxFreq=1984000 CurrentFreq=1958400 IdleStates: WFI=1 c7=1 \nGPU MinFreq=306000000 MaxFreq=918000000 CurrentFreq=306000000\nEMC MinFreq=204000000 MaxFreq=3199000000 CurrentFreq=2133000000 FreqOverride=0\nDLA0_CORE:   Online=1 MinFreq=0 MaxFreq=614400000 CurrentFreq=614400000\nDLA0_FALCON: Online=1 MinFreq=0 MaxFreq=294400000 CurrentFreq=294400000\nDLA1_CORE:   Online=1 MinFreq=0 MaxFreq=614400000 CurrentFreq=614400000\nDLA1_FALCON: Online=1 MinFreq=0 MaxFreq=294400000 CurrentFreq=294400000\nPVA0_VPS0: Online=1 MinFreq=0 MaxFreq=704000000 CurrentFreq=704000000\nPVA0_AXI:  Online=1 MinFreq=0 MaxFreq=486400000 CurrentFreq=486400000\nFAN Dynamic Speed control=active hwmon2_pwm1=255\nNV Power Mode: MAXN",
+    "error": ""
+  },
+  "meminfo_mib": {
+    "available": 12246.18359375,
+    "used": 3142.58203125,
+    "total": 15388.765625,
+    "swap": 2.25
+  },
+  "torch": "2.3.0",
+  "torch_cuda": "12.2",
+  "cuda_available": true,
+  "torch_arch": [
+    "sm_87"
+  ],
+  "v3": {
+    "mode": "map_certified",
+    "low_res": "320x416",
+    "low": 1.0,
+    "high": 2.0,
+    "decay": false,
+    "native_per_100": 24
+  },
+  "device": "Orin",
+  "capability": [
+    8,
+    7
+  ],
+  "model_files": {
+    "checkpoint": {
+      "path": "/home/unitree/g1_stock_20261217.0SqYkX/assets/models/irsaformer/irsaformer_panoptic_large_rgbd/irsaformer_panoptic_large_rgbd.pth",
+      "sha256": "1eb7b2711c34a4f36ea439e7126a8011996282ed830da01151ec2f023c61e618"
+    },
+    "backbone": {
+      "path": "/home/unitree/g1_stock_20261217.0SqYkX/assets/cache/huggingface/hub/models--timm--vit_large_patch16_dinov3_qkvb.lvd1689m/snapshots/3653d393df9fd16a9c1bae8a6c5a514f683b70ce/model.safetensors",
+      "sha256": "56df97c299afea2ffa1eb90f866e8a290f452e227e732fef32a9eb9e8b52027f"
+    }
+  },
+  "first_frame": {
+    "id": "0",
+    "timestamp_ns": 1797480958871562752
+  },
+  "inputs_checked": 180,
+  "extensions": {
+    "/home/unitree/g1_stock_20261217.0SqYkX/assets/native_online_adapter/libfast_perception_online.so": {
+      "sha256": "255ac46845ed86d44bf6910b3ea60988fbaf5b161c40fb46d5ee87aaa5661f87",
+      "cuda_arch": [
+        "87"
+      ],
+      "contains_sm120": false
+    },
+    "/home/unitree/g1_stock_20261217.0SqYkX/assets/native_feature_pool_adapter/libfast_perception_feature_pool.so": {
+      "sha256": "89f0c045f4e68a2e365ca7322a708010e83b817553b95009a8cf8103b56fc8b5",
+      "cuda_arch": [
+        "87"
+      ],
+      "contains_sm120": false
+    },
+    "/home/unitree/g1_stock_20261217.0SqYkX/assets/native_stream_adapter/libfast_perception_stream.so": {
+      "sha256": "e30fc8fce373ac3e122a492bd7a7e1aeaa93f2dafba10d11b2976d87b0260fe3",
+      "cuda_arch": [
+        "87"
+      ],
+      "contains_sm120": false
+    },
+    "/home/unitree/g1_stock_20261217.0SqYkX/assets/native_rolling_adapter/libfast_perception_rolling.so": {
+      "sha256": "fd9a24f4dbc5a91985a24846c8577065d67382cb86b9d22e0821a28e28293ad5",
+      "cuda_arch": [
+        "87"
+      ],
+      "contains_sm120": false
+    },
+    "/home/unitree/g1_stock_20261217.0SqYkX/assets/variants/unified/build/nvblox-python/nvblox/libnvblox_lib.so": {
+      "sha256": "a83c827197f6567a5d1445dbf0fd0b3bb2ce0b44acb424574d5358f11bc33046",
+      "cuda_arch": [
+        "87"
+      ],
+      "contains_sm120": false
+    },
+    "/home/unitree/g1_stock_20261217.0SqYkX/assets/variants/unified/build/nvblox-python/nvblox_torch/cpp/libpy_nvblox.so": {
+      "sha256": "9c8088256d9d25518a1ef2bed795b2ed06b1208465023e21acd08411a019a2b7",
+      "cuda_arch": [
+        "87"
+      ],
+      "contains_sm120": false
+    }
+  },
+  "verified_v3": true,
+  "errors": []
+}

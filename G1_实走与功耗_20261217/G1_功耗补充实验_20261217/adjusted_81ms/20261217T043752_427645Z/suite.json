@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "suite": "full",
+  "groups": {
+    "preflight": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797482279428784052
+    },
+    "smoke": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797482380651465099
+    },
+    "idle": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797482411212401128
+    },
+    "p0_dense_480": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797482693924064657
+    },
+    "p0_uniform_384": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797482908998052973
+    },
+    "p0_uniform_320": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797483087275018104
+    },
+    "p0_map_certified": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797483291425707264
+    },
+    "p0_fixed_interval": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797483495195674946
+    },
+    "p1_k300_uniform_384": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797483688735601110
+    },
+    "p1_k300_dense_480": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797483928006907628
+    },
+    "p2_rolling": {
+      "status": "OK",
+      "reason": "",
+      "epoch_ns": 1797484619605987312
+    }
+  }
+}

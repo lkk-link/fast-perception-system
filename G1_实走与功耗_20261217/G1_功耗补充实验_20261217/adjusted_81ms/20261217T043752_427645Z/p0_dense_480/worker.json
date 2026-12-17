@@ -1,0 +1,13 @@
+{
+  "frames": 180,
+  "duration_s": 177.40952987800028,
+  "amr": {
+    "mode": "dense_480",
+    "high": 180,
+    "low": 0,
+    "high_ratio": 1.0
+  },
+  "irsa_log": "/home/unitree/g1_stock_20261217.0SqYkX/assets/runs/orin_20261217T043752_427645Z/p0_dense_480/irsa_direct.log",
+  "recycled": 14905,
+  "native_cleared": 3770
+}

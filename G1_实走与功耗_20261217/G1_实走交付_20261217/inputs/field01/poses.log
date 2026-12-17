@@ -1,0 +1,2 @@
+Setup unitree ros2 environment
+{"counts": {"/state_estimator/odom_torso": 9207, "/Odometry_loc": 1760}, "topics": [["/Odometry_loc", ["nav_msgs/msg/Odometry"], 1], ["/servicestate", ["std_msgs/msg/String"], 1], ["/servicestateactivate", ["std_msgs/msg/String"], 1], ["/utlidar/cloud_livox_mid360", ["sensor_msgs/msg/PointCloud2"], 1], ["/utlidar/imu_livox_mid360", ["sensor_msgs/msg/Imu"], 1], ["/utlidar/range_info", ["geometry_msgs/msg/PointStamped"], 0]]}

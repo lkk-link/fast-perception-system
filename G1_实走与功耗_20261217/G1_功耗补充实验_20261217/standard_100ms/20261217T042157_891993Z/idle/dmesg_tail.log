@@ -1,0 +1,300 @@
+
+[   19.097336] zram: Added device: zram0
+[   19.097572] zram: Added device: zram1
+[   19.097784] zram: Added device: zram2
+[   19.099455] zram: Added device: zram3
+[   19.100470] zram: Added device: zram4
+[   19.100714] zram: Added device: zram5
+[   19.101102] zram: Added device: zram6
+[   19.101790] zram: Added device: zram7
+[   19.126511] zram0: detected capacity change from 0 to 1008521216
+[   19.161433] Adding 984880k swap on /dev/zram0.  Priority:5 extents:1 across:984880k SS
+[   19.162870] zram1: detected capacity change from 0 to 1008521216
+[   19.193420] Adding 984880k swap on /dev/zram1.  Priority:5 extents:1 across:984880k SS
+[   19.194798] zram2: detected capacity change from 0 to 1008521216
+[   19.237253] Adding 984880k swap on /dev/zram2.  Priority:5 extents:1 across:984880k SS
+[   19.238673] zram3: detected capacity change from 0 to 1008521216
+[   19.273244] Adding 984880k swap on /dev/zram3.  Priority:5 extents:1 across:984880k SS
+[   19.274658] zram4: detected capacity change from 0 to 1008521216
+[   19.317224] Adding 984880k swap on /dev/zram4.  Priority:5 extents:1 across:984880k SS
+[   19.318776] zram5: detected capacity change from 0 to 1008521216
+[   19.345234] Adding 984880k swap on /dev/zram5.  Priority:5 extents:1 across:984880k SS
+[   19.346555] zram6: detected capacity change from 0 to 1008521216
+[   19.397259] Adding 984880k swap on /dev/zram6.  Priority:5 extents:1 across:984880k SS
+[   19.398975] zram7: detected capacity change from 0 to 1008521216
+[   19.437205] Adding 984880k swap on /dev/zram7.  Priority:5 extents:1 across:984880k SS
+[   19.656924] RTW: retriveFromFile openFile path:/lib/firmware/rtl8852bu/efuse.map Fail, ret:-2
+[   19.707177] RTW: RFE Type: 2
+[   19.707251] RTW: fsm: [FSM] rtw_fsm_init()
+[   19.707257] RTW: fsm: [rrm] rtw_fsm_register_fsm()
+[   19.707322] eric-tx CALL alloc_txring !!!!
+[   19.707325] RTW: eric-tx [alloc_txring] alloc_sz = 570, alloc_sz_txreq = 24576
+[   19.707622] RTW: can't get autopm:
+[   19.707635] RTW: rtw_macaddr_cfg mac addr:fc:23:cd:91:32:d7
+[   19.707637] RTW: bDriverStopped:False, bSurpriseRemoved:False, netif_up:0, hw_init_completed:0
+[   19.707646] RTW: init_link_mlme_default_rate_set: support CCK
+[   19.707647] RTW: init_link_mlme_default_rate_set: support OFDM
+[   19.707669] RTW: devobj_decide_init_chplan chplan:0x7f
+[   19.707671] RTW: devobj_decide_init_chplan chplan_6g:0x00
+[   19.707672] RTW: devobj_decide_init_chplan disable_sw_chplan:0
+[   19.707675] RTW: rtw_rfctl_decide_init_chplan chplan:0x7F
+[   19.707682] RTW: rtw_chset_apply_from_rtk_priv chplan:0x7F chplan_6g:0x00
+[   19.707688] RTW: band:5G ch52 is NO_IR DFS while beacon hint not allowed
+[   19.707689] RTW: band:5G ch56 is NO_IR DFS while beacon hint not allowed
+[   19.707690] RTW: band:5G ch60 is NO_IR DFS while beacon hint not allowed
+[   19.707691] RTW: band:5G ch64 is NO_IR DFS while beacon hint not allowed
+[   19.707692] RTW: band:5G ch100 is NO_IR DFS while beacon hint not allowed
+[   19.707693] RTW: band:5G ch104 is NO_IR DFS while beacon hint not allowed
+[   19.707694] RTW: band:5G ch108 is NO_IR DFS while beacon hint not allowed
+[   19.707695] RTW: band:5G ch112 is NO_IR DFS while beacon hint not allowed
+[   19.707696] RTW: band:5G ch116 is NO_IR DFS while beacon hint not allowed
+[   19.707697] RTW: band:5G ch120 is NO_IR DFS while beacon hint not allowed
+[   19.707698] RTW: band:5G ch124 is NO_IR DFS while beacon hint not allowed
+[   19.707699] RTW: band:5G ch128 is NO_IR DFS while beacon hint not allowed
+[   19.707700] RTW: band:5G ch132 is NO_IR DFS while beacon hint not allowed
+[   19.707701] RTW: band:5G ch136 is NO_IR DFS while beacon hint not allowed
+[   19.707702] RTW: band:5G ch140 is NO_IR DFS while beacon hint not allowed
+[   19.707703] RTW: band:5G ch144 is NO_IR DFS while beacon hint not allowed
+[   19.707704] RTW: rtw_rfctl_chset_apply_regulatory ch num:41
+[   19.707751] RTW: rtw_cfg80211_init_wiphy_band:rf_type=2
+[   19.707756] RTW: [HT] HAL Support LDPC = 0x03
+[   19.707757] RTW: [HT] HAL Support STBC = 0x03
+[   19.707765] RTW: [HT] HAL Support LDPC = 0x03
+[   19.707766] RTW: [HT] HAL Support STBC = 0x03
+[   19.707767] RTW: [VHT] Support LDPC = 0x03
+[   19.707768] RTW: [VHT] Support STBC = 0x03
+[   19.707770] RTW: [VHT] Support Beamformee
+[   19.707772] RTW: [VHT] Declare supporting RX LDPC
+[   19.707773] RTW: [VHT] Declare supporting SGI 80MHz
+[   19.707774] RTW: [VHT] Declare supporting TX STBC
+[   19.707775] RTW: [VHT] Declare supporting RX STBC = 1
+[   19.707776] RTW: [VHT] Declare supporting SU Beamformee
+[   19.707777] RTW: [VHT] Declare supporting VHT variant HT Control
+[   19.707778] RTW: [VHT] Declare supporting RX A-MPDU Length Exponent = 7
+[   19.707783] RTW: rtw_wiphy_alloc(phy0)
+[   19.707798] RTW: rtw_wdev_alloc(padapter=0000000034f8e355)
+[   19.707803] RTW: rtw_wiphy_register(phy0)
+[   19.707804] RTW: Register RTW cfg80211 vendor cmd(0x67) interface
+[   19.708293] RTW: rtw_ndev_init(wlan0) if1 mac_addr=fc:23:cd:91:32:d7
+[   19.708407] RTW: rtw_ndev_notifier_call(wlan0) state:17 -  
+[   19.708683] RTW: cfg80211_rtw_get_txpower
+[   19.708688] RTW: rtw_ndev_notifier_call(wlan0) state:5 -  
+[   19.708735] RTW: [HW-CAP] ic_name:rtl8852b
+[   19.708738] RTW: [HW-CAP] macid_num:32
+[   19.708741] RTW: [HW-CAP] sec_cap:0x01
+[   19.708742] RTW: [HW-CAP] sec_cam_ent_num:0
+[   19.708743] RTW: [HW-CAP] rfpath_num_2g:2
+[   19.708744] RTW: [HW-CAP] rfpath_num_5g:2
+[   19.708745] RTW: [HW-CAP] rf_reg_path_num:2
+[   19.708746] RTW: [HW-CAP] max_tx_cnt:2
+[   19.708747] RTW: [HW-CAP] band_cap:2G 5G 
+[   19.708752] RTW: [HW-CAP] bw_cap:20M 40M 80M 
+[   19.708759] RTW: [HW-CAP] proto_cap:b g n ac 
+[   19.708763] RTW: [HW-CAP] wl_func:P2P MIRACAST TDLS 
+[   19.708770] RTW: -rtw_dev_probe success
+[   19.709380] usbcore: registered new interface driver rtl8852bu
+[   19.709385] RTW: module init ret=0
+[   19.709546] RTW: cfg80211_rtw_get_txpower
+[   19.723223] RTW: cfg80211_rtw_get_txpower
+[   19.854998] Bridge firewalling registered
+[   19.865953] nvvrs_pseq 4-003c: CAUTION: interrupt status reg:0x10 set to 0x8
+[   19.865960] nvvrs_pseq 4-003c: Clearing interrupts
+[   19.878046] irq: IRQ317: trimming hierarchy from :pmc@c360000
+[   20.538923] hid-sensor-hub 0003:8086:0B3A.0001: No report with id 0xffffffff found
+[   20.689188] nvidia-modeset: Loading NVIDIA UNIX Open Kernel Mode Setting Driver for aarch64  35.3.1  Release Build  (buildbrain@mobile-u64-6289-d7000)  Sun Mar 19 08:09:35 PDT 2023
+[   20.758258] r8169 0008:01:00.0 eth0: Link is Up - 1Gbps/Full - flow control rx/tx
+[   20.758293] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[   20.913664] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x2080013f result 0x56:
+[   20.914469] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x2080017e result 0x56:
+[   20.917872] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x2080014a result 0x56:
+[   20.937530] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x731341 result 0xffff:
+[   20.937853] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x730190 result 0x56:
+[  108.603960] cgroup: cgroup: disabling cgroup2 socket matching due to net_prio or net_cls activation
+[  387.839249] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.165399] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.185034] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.204907] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.326503] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.854508] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.874159] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.893906] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.015129] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.034751] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.054396] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.074048] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.093797] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.215127] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.234775] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.254399] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.274064] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.294029] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.415766] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.435664] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.455397] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.475030] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.494753] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  562.825787] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  562.847287] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.172402] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.192124] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.821748] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.841405] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.861153] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.880908] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.002379] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.022001] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.041652] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.061274] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.080953] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.202378] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.222020] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.241753] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.261404] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.281163] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.402784] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.422551] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.442320] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.462032] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.481687] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.800178] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.820965] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.840913] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.860846] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.880679] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.900899] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.920790] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.024137] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.044646] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.064521] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.084270] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.105166] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.124890] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.144775] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.255747] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.275417] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.295156] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.314767] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.334440] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.354401] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.374530] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.394271] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  731.043027] hot-surface-alert cooling state: 0 -> 1
+[  745.597238] hot-surface-alert cooling state: 1 -> 0
+[  933.711584] cpufreq: cpu0,cur:2188000,set:1984000,set ndiv:155
+[  936.507344] cpufreq: cpu0,cur:1858000,set:1984000,set ndiv:155
+[  937.790277] cpufreq: cpu0,cur:1857000,set:1984000,set ndiv:155
+[  942.896052] cpufreq: cpu0,cur:2142000,set:1984000,set ndiv:155
+[  943.011264] cpufreq: cpu0,cur:1851000,set:1984000,set ndiv:155
+[  943.127526] cpufreq: cpu0,cur:2109000,set:1984000,set ndiv:155
+[  943.130279] cpufreq: cpu4,cur:2128000,set:1984000,set ndiv:155
+[  944.064694] cpufreq: cpu0,cur:2130000,set:1984000,set ndiv:155
+[  944.652818] cpufreq: cpu0,cur:1852000,set:1984000,set ndiv:155
+[  944.889796] cpufreq: cpu0,cur:1844000,set:1984000,set ndiv:155
+[  945.357988] cpufreq: cpu0,cur:2102000,set:1984000,set ndiv:155
+[  946.068133] cpufreq: cpu0,cur:2132000,set:1984000,set ndiv:155
+[  948.889982] cpufreq: cpu0,cur:1828000,set:1984000,set ndiv:155
+[  949.243746] cpufreq: cpu0,cur:2104000,set:1984000,set ndiv:155
+[  949.836187] cpufreq: cpu0,cur:2114000,set:1984000,set ndiv:155
+[  949.953494] cpufreq: cpu0,cur:1866000,set:1984000,set ndiv:155
+[  951.127506] cpufreq: cpu0,cur:2168000,set:1984000,set ndiv:155
+[  951.603952] cpufreq: cpu0,cur:2112000,set:1984000,set ndiv:155
+[  951.964530] cpufreq: cpu0,cur:1761000,set:1984000,set ndiv:155
+[  952.907856] cpufreq: cpu0,cur:2214000,set:1984000,set ndiv:155
+[  954.575754] cpufreq: cpu0,cur:1856000,set:1984000,set ndiv:155
+[  955.288262] cpufreq: cpu0,cur:1820000,set:1984000,set ndiv:155
+[  955.407933] cpufreq: cpu0,cur:1851000,set:1984000,set ndiv:155
+[  956.586529] cpufreq: cpu0,cur:2123000,set:1984000,set ndiv:155
+[  960.806653] cpufreq: cpu0,cur:2115000,set:1984000,set ndiv:155
+[  961.155562] cpufreq: cpu0,cur:1846000,set:1984000,set ndiv:155
+[  961.857980] cpufreq: cpu0,cur:2131000,set:1984000,set ndiv:155
+[  962.094824] cpufreq: cpu0,cur:1842000,set:1984000,set ndiv:155
+[  964.797931] cpufreq: cpu0,cur:2188000,set:1984000,set ndiv:155
+[  968.093213] cpufreq: cpu0,cur:1866000,set:1984000,set ndiv:155
+[  968.575686] cpufreq: cpu0,cur:2153000,set:1984000,set ndiv:155
+[  969.286359] cpufreq: cpu0,cur:1865000,set:1984000,set ndiv:155
+[  969.407206] cpufreq: cpu0,cur:1839000,set:1984000,set ndiv:155
+[  969.525830] cpufreq: cpu0,cur:2120000,set:1984000,set ndiv:155
+[  970.234665] cpufreq: cpu0,cur:2150000,set:1984000,set ndiv:155
+[  973.444740] cpufreq: cpu0,cur:1868000,set:1984000,set ndiv:155
+[  974.391355] cpufreq: cpu0,cur:1817000,set:1984000,set ndiv:155
+[  975.221039] cpufreq: cpu0,cur:2118000,set:1984000,set ndiv:155
+[  975.342408] cpufreq: cpu0,cur:1848000,set:1984000,set ndiv:155
+[  975.462995] cpufreq: cpu0,cur:1855000,set:1984000,set ndiv:155
+[  975.937216] cpufreq: cpu0,cur:2159000,set:1984000,set ndiv:155
+[  976.053081] cpufreq: cpu0,cur:1840000,set:1984000,set ndiv:155
+[  976.884727] cpufreq: cpu0,cur:1860000,set:1984000,set ndiv:155
+[  978.185882] cpufreq: cpu4,cur:2129000,set:1984000,set ndiv:155
+[  979.714702] cpufreq: cpu0,cur:2171000,set:1984000,set ndiv:155
+[  979.946568] cpufreq: cpu0,cur:2128000,set:1984000,set ndiv:155
+[  981.129885] cpufreq: cpu0,cur:1760000,set:1984000,set ndiv:155
+[  981.724438] cpufreq: cpu0,cur:1820000,set:1984000,set ndiv:155
+[  982.196004] cpufreq: cpu4,cur:863000,set:729600,set ndiv:57
+[  982.434321] cpufreq: cpu0,cur:2185000,set:1984000,set ndiv:155
+[  982.671040] cpufreq: cpu0,cur:1845000,set:1984000,set ndiv:155
+[  985.853196] cpufreq: cpu0,cur:2106000,set:1984000,set ndiv:155
+[  986.093589] cpufreq: cpu0,cur:2186000,set:1984000,set ndiv:155
+[  986.094634] cpufreq: cpu4,cur:729000,set:1574400,set ndiv:123
+[  987.040980] cpufreq: cpu0,cur:1845000,set:1984000,set ndiv:155
+[  987.514151] cpufreq: cpu0,cur:1851000,set:1984000,set ndiv:155
+[  988.226397] cpufreq: cpu0,cur:2128000,set:1984000,set ndiv:155
+[  988.464291] cpufreq: cpu0,cur:1842000,set:1984000,set ndiv:155
+[  988.585267] cpufreq: cpu0,cur:1864000,set:1984000,set ndiv:155
+[  988.820805] cpufreq: cpu0,cur:2118000,set:1984000,set ndiv:155
+[  989.290307] cpufreq: cpu0,cur:2172000,set:1984000,set ndiv:155
+[  989.762428] cpufreq: cpu0,cur:1859000,set:1984000,set ndiv:155
+[  991.892911] cpufreq: cpu4,cur:925000,set:806400,set ndiv:63
+[  994.106676] cpufreq: cpu4,cur:2179000,set:1984000,set ndiv:155
+[  995.740416] cpufreq: cpu0,cur:1481000,set:1984000,set ndiv:155
+[  996.919483] cpufreq: cpu0,cur:1006000,set:883200,set ndiv:69
+[ 1002.033676] cpufreq: cpu0,cur:991000,set:729600,set ndiv:57
+[ 1004.139448] cpufreq: cpu4,cur:1215000,set:729600,set ndiv:57
+[ 1004.952561] cpufreq: cpu0,cur:870000,set:729600,set ndiv:57
+[ 1006.135678] cpufreq: cpu4,cur:2109000,set:1984000,set ndiv:155
+[ 1006.718216] cpufreq: cpu0,cur:899000,set:729600,set ndiv:57
+[ 1007.303787] cpufreq: cpu0,cur:1822000,set:1984000,set ndiv:155
+[ 1007.651388] cpufreq: cpu0,cur:2108000,set:1984000,set ndiv:155
+[ 1007.652172] cpufreq: cpu0,cur:2195000,set:1984000,set ndiv:155
+[ 1008.352787] cpufreq: cpu0,cur:992000,set:729600,set ndiv:57
+[ 1009.867815] cpufreq: cpu0,cur:2110000,set:1984000,set ndiv:155
+[ 1013.718982] cpufreq: cpu0,cur:867000,set:729600,set ndiv:57
+[ 1013.720548] cpufreq: cpu0,cur:1744000,set:1984000,set ndiv:155
+[ 1013.840670] cpufreq: cpu0,cur:1342000,set:1984000,set ndiv:155
+[ 1015.596578] cpufreq: cpu0,cur:2136000,set:1984000,set ndiv:155
+[ 1016.418674] cpufreq: cpu0,cur:1977000,set:806400,set ndiv:63
+[ 1017.582728] cpufreq: cpu0,cur:1225000,set:1984000,set ndiv:155
+[ 1018.753731] cpufreq: cpu0,cur:1263000,set:1984000,set ndiv:155
+[ 1019.101706] cpufreq: cpu0,cur:2129000,set:1984000,set ndiv:155
+[ 1019.451277] cpufreq: cpu0,cur:1639000,set:1984000,set ndiv:155
+[ 1020.035865] cpufreq: cpu0,cur:1856000,set:1984000,set ndiv:155
+[ 1020.154741] cpufreq: cpu4,cur:1834000,set:1984000,set ndiv:155
+[ 1020.852962] cpufreq: cpu0,cur:1765000,set:1984000,set ndiv:155
+[ 1020.972627] cpufreq: cpu0,cur:1829000,set:1984000,set ndiv:155
+[ 1021.201610] cpufreq: cpu0,cur:2108000,set:1984000,set ndiv:155
+[ 1021.436895] cpufreq: cpu4,cur:1642000,set:729600,set ndiv:57
+[ 1021.788902] cpufreq: cpu0,cur:869000,set:729600,set ndiv:57
+[ 1021.905139] cpufreq: cpu0,cur:873000,set:729600,set ndiv:57
+[ 1022.147213] cpufreq: cpu0,cur:1343000,set:729600,set ndiv:57
+[ 1022.148006] cpufreq: cpu0,cur:1732000,set:1984000,set ndiv:155
+[ 1022.619990] cpufreq: cpu0,cur:1159000,set:1984000,set ndiv:155
+[ 1022.971615] cpufreq: cpu0,cur:1838000,set:1984000,set ndiv:155
+[ 1023.674107] cpufreq: cpu0,cur:859000,set:729600,set ndiv:57
+[ 1023.789920] cpufreq: cpu0,cur:990000,set:729600,set ndiv:57
+[ 1024.498520] cpufreq: cpu4,cur:996000,set:729600,set ndiv:57
+[ 1024.728767] cpufreq: cpu0,cur:2155000,set:1984000,set ndiv:155
+[ 1025.437302] cpufreq: cpu0,cur:1427000,set:1984000,set ndiv:155
+[ 1027.419505] cpufreq: cpu0,cur:856000,set:729600,set ndiv:57
+[ 1028.244865] cpufreq: cpu0,cur:1488000,set:1984000,set ndiv:155
+[ 1029.182235] cpufreq: cpu4,cur:1286000,set:729600,set ndiv:57
+[ 1029.296048] cpufreq: cpu0,cur:1344000,set:729600,set ndiv:57
+[ 1030.002333] cpufreq: cpu0,cur:1181000,set:729600,set ndiv:57
+[ 1030.933941] cpufreq: cpu0,cur:958000,set:1804800,set ndiv:141
+[ 1031.522010] cpufreq: cpu0,cur:1389000,set:1984000,set ndiv:155
+[ 1033.849411] cpufreq: cpu4,cur:2168000,set:1984000,set ndiv:155
+[ 1034.564331] cpufreq: cpu4,cur:1802000,set:1984000,set ndiv:155
+[ 1038.361858] cpufreq: cpu0,cur:850000,set:729600,set ndiv:57
+[ 1041.574928] cpufreq: cpu4,cur:1832000,set:1984000,set ndiv:155
+[ 1045.380080] cpufreq: cpu0,cur:1034000,set:729600,set ndiv:57
+[ 1046.573507] cpufreq: cpu0,cur:1404000,set:729600,set ndiv:57
+[ 1047.405826] cpufreq: cpu0,cur:946000,set:729600,set ndiv:57
+[ 1047.881475] cpufreq: cpu0,cur:996000,set:729600,set ndiv:57
+[ 1053.511125] cpufreq: cpu0,cur:2163000,set:1984000,set ndiv:155

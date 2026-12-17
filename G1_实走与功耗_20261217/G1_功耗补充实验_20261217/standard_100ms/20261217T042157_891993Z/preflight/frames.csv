@@ -1,0 +1,1 @@
+frame_idx,source_id,epoch_ns,phase,selected_res,probed,probe_k300,actual_k,evidence_weight,wall_clock_ms,blocks_0_1_ms,blocks_2_20_ms,blocks_21_23_ms,decoder_ms,copy_ms,nvblox_query_ms,f_Orin,evidence_pool_mib,live_blocks,evicted_blocks,cuda_allocated_mib,cuda_reserved_mib,cuda_peak_mib,valid_iou,class_agreement,probability_mae

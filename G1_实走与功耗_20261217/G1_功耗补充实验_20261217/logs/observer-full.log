@@ -1,0 +1,10 @@
+{"epoch_ns": 1797482280406193031, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797482380913081980, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797482411466353017, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797482694192859961, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797482909268737636, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797483087550500617, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797483291694736655, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797483495470532638, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797483689001653132, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}
+{"epoch_ns": 1797483928275352693, "requested": ["tegrastats", "--interval", "100"], "actual": ["/usr/bin/tegrastats", "--interval", "81"], "scope": "supplemental, period adjusted only"}

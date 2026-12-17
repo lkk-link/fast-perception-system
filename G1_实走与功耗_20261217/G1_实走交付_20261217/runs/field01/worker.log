@@ -1,0 +1,673 @@
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+I20261217 12:15:18.773800    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.777441    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_9TsdfVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.805503    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.808841    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_10ColorVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.843518    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.847435    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_12FeatureVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.870644    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.873965    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_14FreespaceVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.884006    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.885411    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_14OccupancyVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.907981    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.911900    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_9EsdfVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.913547    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.913897    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox14MeshBlockLayerINS_5ColorEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.916162    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.916473    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox14MeshBlockLayerINS_5ArrayI6__halfLm128EEEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.916508    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_9TsdfVoxelEEEEE to LayerCake.
+I20261217 12:15:18.916520    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_10ColorVoxelEEEEE to LayerCake.
+I20261217 12:15:18.916529    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_12FeatureVoxelEEEEE to LayerCake.
+I20261217 12:15:18.916538    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_14FreespaceVoxelEEEEE to LayerCake.
+I20261217 12:15:18.916543    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_14OccupancyVoxelEEEEE to LayerCake.
+I20261217 12:15:18.916549    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_9EsdfVoxelEEEEE to LayerCake.
+I20261217 12:15:18.916556    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_14MeshBlockLayerINS_5ColorEEEEE to LayerCake.
+I20261217 12:15:18.916563    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_14MeshBlockLayerINS_5ArrayI6__halfLm128EEEEEEE to LayerCake.
+I20261217 12:15:18.926914    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.927181    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_9TsdfVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.949327    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.949558    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_10ColorVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.977521    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.977787    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_12FeatureVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:18.995689    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:18.995936    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_14FreespaceVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:19.005513    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:19.005712    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_14OccupancyVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:19.019860    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:19.020087    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox15VoxelBlockLayerINS_9EsdfVoxelEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:19.021775    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:19.021960    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox14MeshBlockLayerINS_5ColorEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:19.023140    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:15:19.023329    68 layer_cake_impl.h:33] Adding Layer with type: N6nvblox14MeshBlockLayerINS_5ArrayI6__halfLm128EEEEE, voxel_size: 0.04, and memory_type: kDevice to LayerCake.
+I20261217 12:15:19.023358    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_9TsdfVoxelEEEEE to LayerCake.
+I20261217 12:15:19.023371    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_10ColorVoxelEEEEE to LayerCake.
+I20261217 12:15:19.023380    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_12FeatureVoxelEEEEE to LayerCake.
+I20261217 12:15:19.023387    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_14FreespaceVoxelEEEEE to LayerCake.
+I20261217 12:15:19.023394    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_14OccupancyVoxelEEEEE to LayerCake.
+I20261217 12:15:19.023399    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_15VoxelBlockLayerINS_9EsdfVoxelEEEEE to LayerCake.
+I20261217 12:15:19.023406    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_14MeshBlockLayerINS_5ColorEEEEE to LayerCake.
+I20261217 12:15:19.023412    68 layer_cake_streamer_impl.h:79] Adding Streamer with type: N6nvblox25LayerStreamerOldestBlocksINS_14MeshBlockLayerINS_5ArrayI6__halfLm128EEEEEEE to LayerCake.
+/home/unitree/g1_stock_20261217.0SqYkX/assets/src/IRSAFormer/irsaformer/data.py:350: UserWarning: Sample keys '{'panoptic'}' are not available for dataset 'scannet' and split 'valid'. Removing them from sample keys.
+  warnings.warn(
+WARNING: Logging before InitGoogleLogging() is written to STDERR
+I20261217 12:16:01.581426    68 mapper_impl.h:63] Allocating space for last depth view for sensor type
+I20261217 12:16:01.583513    68 mapper_impl.h:63] Allocating space for last depth view for sensor type
+I20261217 12:16:01.585121    68 image_cache_impl.h:45] Allocating a new cached image
+I20261217 12:16:01.597569    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:01.599401    68 image_cache_impl.h:45] Allocating a new cached image
+I20261217 12:16:01.667457    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"frame_count": 1, "evidence_pool_mib": 668.1875, "live_blocks": 42, "evicted": 0}
+{"processed": 1, "source_index": 0}
+I20261217 12:16:03.140326    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:03.174405    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 2, "source_index": 3}
+I20261217 12:16:03.898100    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:03.936729    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 3, "source_index": 5}
+I20261217 12:16:04.647002    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:04.682451    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 4, "source_index": 6}
+I20261217 12:16:05.413471    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:05.455691    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 5, "source_index": 7}
+I20261217 12:16:06.161489    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:06.199008    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 6, "source_index": 8}
+I20261217 12:16:06.900729    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:06.939532    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 7, "source_index": 9}
+I20261217 12:16:07.635996    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:07.673750    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 8, "source_index": 10}
+I20261217 12:16:08.374835    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:08.413654    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 9, "source_index": 11}
+I20261217 12:16:09.752758    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:09.788323    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 10, "source_index": 12}
+I20261217 12:16:10.495280    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:10.538743    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 11, "source_index": 14}
+I20261217 12:16:11.251438    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:11.287876    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 12, "source_index": 15}
+I20261217 12:16:12.003376    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:12.038513    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 13, "source_index": 16}
+I20261217 12:16:13.367867    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:13.413122    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 14, "source_index": 17}
+I20261217 12:16:14.112378    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:14.152150    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 15, "source_index": 19}
+I20261217 12:16:14.865796    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:14.904039    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 16, "source_index": 20}
+I20261217 12:16:15.626528    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:15.664440    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 17, "source_index": 21}
+I20261217 12:16:16.999939    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:17.036988    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 18, "source_index": 22}
+I20261217 12:16:17.749953    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:17.786398    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 19, "source_index": 23}
+I20261217 12:16:18.489060    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:18.526322    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 20, "source_index": 24}
+I20261217 12:16:19.247676    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:19.284969    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 21, "source_index": 25}
+I20261217 12:16:20.622108    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:20.659504    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 22, "source_index": 26}
+I20261217 12:16:21.387637    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:21.426127    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 23, "source_index": 28}
+I20261217 12:16:22.127403    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:22.165359    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 24, "source_index": 29}
+I20261217 12:16:22.870932    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:22.905593    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 25, "source_index": 30}
+I20261217 12:16:24.266482    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:24.302781    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 26, "source_index": 31}
+I20261217 12:16:25.023483    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:25.059676    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 27, "source_index": 33}
+I20261217 12:16:25.771152    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:25.809814    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 28, "source_index": 34}
+I20261217 12:16:26.507815    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:26.545241    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 29, "source_index": 35}
+I20261217 12:16:27.242411    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:27.282740    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 30, "source_index": 36}
+I20261217 12:16:28.628944    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:28.669181    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 31, "source_index": 37}
+I20261217 12:16:29.380607    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:29.422473    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 32, "source_index": 39}
+I20261217 12:16:30.126405    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:30.169289    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 33, "source_index": 40}
+I20261217 12:16:31.486322    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:31.527329    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 34, "source_index": 41}
+I20261217 12:16:32.222548    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:32.261472    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 35, "source_index": 43}
+I20261217 12:16:33.020090    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:33.058485    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 36, "source_index": 44}
+I20261217 12:16:33.742302    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:33.782400    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 37, "source_index": 45}
+I20261217 12:16:34.470427    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:34.511981    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 38, "source_index": 46}
+I20261217 12:16:35.917388    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:35.959733    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 39, "source_index": 47}
+I20261217 12:16:36.652499    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:36.695360    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 40, "source_index": 48}
+I20261217 12:16:37.381177    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:37.425499    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 41, "source_index": 49}
+I20261217 12:16:38.130838    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:38.174561    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 42, "source_index": 50}
+I20261217 12:16:39.523862    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:39.565990    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 43, "source_index": 51}
+I20261217 12:16:40.249550    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:40.293053    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 44, "source_index": 53}
+I20261217 12:16:40.999122    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:41.041867    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 45, "source_index": 54}
+I20261217 12:16:42.362792    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:42.404449    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 46, "source_index": 55}
+I20261217 12:16:43.097471    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:43.141954    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 47, "source_index": 57}
+I20261217 12:16:43.829512    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:43.871995    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 48, "source_index": 58}
+I20261217 12:16:44.561966    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:44.606005    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 49, "source_index": 59}
+I20261217 12:16:45.285991    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:45.327168    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 50, "source_index": 60}
+I20261217 12:16:46.655525    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:46.697990    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 51, "source_index": 61}
+I20261217 12:16:47.390857    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:47.431859    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 52, "source_index": 63}
+I20261217 12:16:48.151865    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:48.189524    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 53, "source_index": 64}
+I20261217 12:16:48.915337    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:48.957084    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 54, "source_index": 65}
+I20261217 12:16:49.702073    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:49.742771    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 55, "source_index": 66}
+I20261217 12:16:51.147094    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:51.186398    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 56, "source_index": 67}
+I20261217 12:16:51.911168    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:51.954892    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 57, "source_index": 69}
+I20261217 12:16:52.702759    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:52.742661    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 58, "source_index": 70}
+I20261217 12:16:53.474439    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:53.516229    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 59, "source_index": 71}
+I20261217 12:16:54.883503    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:54.930748    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 60, "source_index": 72}
+I20261217 12:16:55.687901    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:55.726115    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 61, "source_index": 73}
+I20261217 12:16:56.450645    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:56.493290    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 62, "source_index": 75}
+I20261217 12:16:57.829650    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:57.868999    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 63, "source_index": 76}
+I20261217 12:16:58.559621    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:58.598760    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 64, "source_index": 77}
+I20261217 12:16:59.305189    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:16:59.342950    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 65, "source_index": 78}
+I20261217 12:17:00.043826    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:00.085930    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 66, "source_index": 79}
+I20261217 12:17:01.435362    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:01.475867    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 67, "source_index": 80}
+I20261217 12:17:02.208067    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:02.249402    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 68, "source_index": 82}
+I20261217 12:17:02.972172    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:03.010584    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 69, "source_index": 83}
+I20261217 12:17:03.741676    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:03.782889    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 70, "source_index": 84}
+I20261217 12:17:04.513917    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:04.554821    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 71, "source_index": 85}
+I20261217 12:17:05.272574    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:05.314527    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 72, "source_index": 86}
+I20261217 12:17:06.634156    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:06.672106    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 73, "source_index": 87}
+I20261217 12:17:07.376910    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:07.423543    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 74, "source_index": 89}
+I20261217 12:17:08.151974    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:08.192871    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 75, "source_index": 90}
+I20261217 12:17:08.931740    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:08.973296    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 76, "source_index": 91}
+I20261217 12:17:10.335486    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:10.376742    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 77, "source_index": 92}
+I20261217 12:17:11.135821    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:11.175648    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 78, "source_index": 94}
+I20261217 12:17:11.911936    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:11.953892    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 79, "source_index": 95}
+I20261217 12:17:13.297946    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:13.346105    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 80, "source_index": 96}
+I20261217 12:17:14.085142    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:14.126933    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 81, "source_index": 98}
+I20261217 12:17:14.858886    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:14.901176    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 82, "source_index": 99}
+I20261217 12:17:15.637663    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:15.675865    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 83, "source_index": 100}
+I20261217 12:17:17.032634    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:17.070322    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 84, "source_index": 101}
+I20261217 12:17:17.766515    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:17.805702    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 85, "source_index": 103}
+I20261217 12:17:18.506407    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:18.545725    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 86, "source_index": 104}
+I20261217 12:17:19.277984    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:19.321166    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 87, "source_index": 105}
+I20261217 12:17:20.676072    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:20.717360    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 88, "source_index": 106}
+I20261217 12:17:21.446453    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:21.483049    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 89, "source_index": 107}
+I20261217 12:17:22.202634    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:22.244279    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 90, "source_index": 108}
+I20261217 12:17:22.979242    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:23.017784    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 91, "source_index": 109}
+I20261217 12:17:23.751111    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:23.792121    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 92, "source_index": 110}
+I20261217 12:17:25.146915    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:25.185164    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 93, "source_index": 111}
+I20261217 12:17:25.888198    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:25.929680    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 94, "source_index": 113}
+I20261217 12:17:26.668016    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:26.716985    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 95, "source_index": 114}
+I20261217 12:17:27.459582    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:27.498283    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 96, "source_index": 115}
+I20261217 12:17:28.213593    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:28.256394    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 97, "source_index": 116}
+I20261217 12:17:29.612819    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:29.656118    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 98, "source_index": 117}
+I20261217 12:17:30.368888    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:30.410132    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 99, "source_index": 119}
+I20261217 12:17:31.113870    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:31.154892    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"frame_count": 100, "evidence_pool_mib": 668.1875, "live_blocks": 447, "evicted": 253}
+{"processed": 100, "source_index": 120}
+I20261217 12:17:32.533650    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:32.574627    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 101, "source_index": 121}
+I20261217 12:17:33.291340    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:33.336092    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 102, "source_index": 123}
+I20261217 12:17:34.067749    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:34.111661    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 103, "source_index": 124}
+I20261217 12:17:34.820008    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:34.863049    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 104, "source_index": 125}
+I20261217 12:17:35.585489    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:35.623389    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 105, "source_index": 126}
+I20261217 12:17:36.955128    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:36.997532    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 106, "source_index": 127}
+I20261217 12:17:37.699391    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:37.741050    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 107, "source_index": 129}
+I20261217 12:17:38.437788    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:38.481664    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 108, "source_index": 130}
+I20261217 12:17:39.215356    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:39.257854    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 109, "source_index": 131}
+I20261217 12:17:40.592394    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:40.631320    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 110, "source_index": 132}
+I20261217 12:17:41.347075    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:41.390829    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 111, "source_index": 134}
+I20261217 12:17:42.101290    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:42.142920    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 112, "source_index": 135}
+I20261217 12:17:42.890976    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:42.936558    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 113, "source_index": 136}
+I20261217 12:17:44.285665    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:44.328262    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 114, "source_index": 137}
+I20261217 12:17:45.035192    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:45.077258    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 115, "source_index": 139}
+I20261217 12:17:45.812129    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:45.852731    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 116, "source_index": 140}
+I20261217 12:17:46.603888    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:46.644589    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 117, "source_index": 141}
+I20261217 12:17:47.362088    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:47.408442    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 118, "source_index": 142}
+I20261217 12:17:48.790297    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:48.832047    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 119, "source_index": 143}
+I20261217 12:17:49.552441    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:49.590771    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 120, "source_index": 144}
+I20261217 12:17:50.963651    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:51.001300    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 121, "source_index": 145}
+I20261217 12:17:51.725172    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:51.761193    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 122, "source_index": 147}
+I20261217 12:17:52.457933    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:52.496573    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 123, "source_index": 148}
+I20261217 12:17:53.202740    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:53.242794    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 124, "source_index": 149}
+I20261217 12:17:53.968200    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:54.007827    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 125, "source_index": 150}
+I20261217 12:17:55.365336    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:55.407334    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 126, "source_index": 151}
+I20261217 12:17:56.107488    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:56.150774    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 127, "source_index": 153}
+I20261217 12:17:56.867690    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:56.915714    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 128, "source_index": 154}
+I20261217 12:17:57.648803    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:57.700768    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 129, "source_index": 155}
+I20261217 12:17:58.429270    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:58.472908    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 130, "source_index": 156}
+I20261217 12:17:59.820700    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:17:59.863381    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 131, "source_index": 157}
+I20261217 12:18:00.569377    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:00.610453    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 132, "source_index": 159}
+I20261217 12:18:01.306806    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:01.349220    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 133, "source_index": 160}
+I20261217 12:18:02.058776    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:02.102016    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 134, "source_index": 161}
+I20261217 12:18:03.474332    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:03.517776    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 135, "source_index": 162}
+I20261217 12:18:04.219159    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:04.266359    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 136, "source_index": 164}
+I20261217 12:18:04.958979    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:05.012943    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 137, "source_index": 165}
+I20261217 12:18:05.727834    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:05.780819    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 138, "source_index": 166}
+I20261217 12:18:07.122109    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:07.165848    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 139, "source_index": 167}
+I20261217 12:18:07.864974    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:07.906898    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 140, "source_index": 169}
+I20261217 12:18:08.709556    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:08.753634    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 141, "source_index": 170}
+I20261217 12:18:09.455363    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:09.497991    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 142, "source_index": 171}
+I20261217 12:18:10.849653    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:10.891130    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 143, "source_index": 172}
+I20261217 12:18:11.585474    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:11.636546    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 144, "source_index": 173}
+I20261217 12:18:12.367219    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:12.407651    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 145, "source_index": 174}
+I20261217 12:18:13.127524    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:13.167932    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 146, "source_index": 175}
+I20261217 12:18:14.542191    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:14.581845    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 147, "source_index": 176}
+I20261217 12:18:15.326843    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:15.368255    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 148, "source_index": 178}
+I20261217 12:18:16.100005    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:16.138070    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 149, "source_index": 179}
+I20261217 12:18:16.861346    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:16.903077    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 150, "source_index": 180}
+I20261217 12:18:18.288759    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:18.327554    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 151, "source_index": 181}
+I20261217 12:18:19.093533    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:19.136197    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 152, "source_index": 183}
+I20261217 12:18:19.871711    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:19.912950    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 153, "source_index": 184}
+I20261217 12:18:20.655444    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:20.697644    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 154, "source_index": 185}
+I20261217 12:18:21.436514    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:21.477717    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 155, "source_index": 186}
+I20261217 12:18:22.835676    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:22.872869    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 156, "source_index": 187}
+I20261217 12:18:23.590476    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:23.630985    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 157, "source_index": 189}
+I20261217 12:18:24.321837    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:24.367477    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 158, "source_index": 190}
+I20261217 12:18:25.096410    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:25.136974    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 159, "source_index": 191}
+I20261217 12:18:26.483887    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:26.525138    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 160, "source_index": 192}
+I20261217 12:18:27.244441    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:27.284583    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 161, "source_index": 194}
+I20261217 12:18:28.007731    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:28.057547    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 162, "source_index": 195}
+I20261217 12:18:28.800222    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:28.842830    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 163, "source_index": 196}
+I20261217 12:18:30.191713    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:30.237893    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 164, "source_index": 197}
+I20261217 12:18:30.967187    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:31.006428    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 165, "source_index": 199}
+I20261217 12:18:31.753293    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:31.792593    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 166, "source_index": 200}
+I20261217 12:18:33.168629    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:33.206799    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 167, "source_index": 201}
+I20261217 12:18:33.933241    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:33.982631    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 168, "source_index": 203}
+I20261217 12:18:34.713253    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:34.756029    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 169, "source_index": 204}
+I20261217 12:18:35.483052    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:35.527201    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 170, "source_index": 205}
+I20261217 12:18:36.262035    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:36.307106    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 171, "source_index": 206}
+I20261217 12:18:37.672482    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:37.715096    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 172, "source_index": 207}
+I20261217 12:18:38.408505    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:38.452409    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 173, "source_index": 209}
+I20261217 12:18:39.156144    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:39.196969    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 174, "source_index": 210}
+I20261217 12:18:39.897245    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:39.937747    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 175, "source_index": 211}
+I20261217 12:18:41.361542    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:41.399722    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 176, "source_index": 212}
+I20261217 12:18:42.108878    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:42.146946    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 177, "source_index": 213}
+I20261217 12:18:42.855481    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:42.893545    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 178, "source_index": 214}
+I20261217 12:18:43.603303    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:43.647166    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 179, "source_index": 215}
+I20261217 12:18:44.400110    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:44.439603    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 180, "source_index": 216}
+I20261217 12:18:45.826169    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:45.865343    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 181, "source_index": 217}
+I20261217 12:18:46.610162    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:46.660980    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 182, "source_index": 219}
+I20261217 12:18:47.388576    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:47.427381    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 183, "source_index": 220}
+I20261217 12:18:48.768033    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:48.806437    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 184, "source_index": 221}
+I20261217 12:18:49.505515    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:49.544047    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 185, "source_index": 223}
+I20261217 12:18:50.249670    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:50.294662    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 186, "source_index": 224}
+I20261217 12:18:51.010330    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:51.051703    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 187, "source_index": 225}
+I20261217 12:18:51.810938    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:51.852089    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 188, "source_index": 226}
+I20261217 12:18:53.227525    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:53.269392    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 189, "source_index": 227}
+I20261217 12:18:54.004806    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:54.046702    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 190, "source_index": 229}
+I20261217 12:18:54.774274    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:54.813413    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 191, "source_index": 230}
+I20261217 12:18:55.556484    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:55.597096    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 192, "source_index": 231}
+I20261217 12:18:56.944188    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:56.982300    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 193, "source_index": 232}
+I20261217 12:18:57.690773    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+I20261217 12:18:57.727521    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+{"processed": 194, "source_index": 233}
+I20261217 12:18:59.762517    68 gpu_hash_interface_impl.cuh:85] Creating a GPUHashImpl with requested capacity of 4096 blocks. Real capacity: 4096
+W20261217 12:19:00.137769    68 layer_type_register.cpp:62] Layer not found, valid options: 
+W20261217 12:19:00.137831    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_12FeatureVoxelEEE : feature_layer
+W20261217 12:19:00.137840    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14OccupancyVoxelEEE : occupancy_layer
+W20261217 12:19:00.137844    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_10ColorVoxelEEE : color_layer
+W20261217 12:19:00.137849    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9EsdfVoxelEEE : esdf_layer
+W20261217 12:19:00.137853    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14FreespaceVoxelEEE : freespace_layer
+W20261217 12:19:00.137857    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9TsdfVoxelEEE : tsdf_layer
+E20261217 12:19:00.137862    68 serializer.cpp:125] Unrecognized layer type, can't serialize: N6nvblox14MeshBlockLayerINS_5ColorEEE
+W20261217 12:19:00.400568    68 layer_type_register.cpp:62] Layer not found, valid options: 
+W20261217 12:19:00.400627    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_12FeatureVoxelEEE : feature_layer
+W20261217 12:19:00.400635    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14OccupancyVoxelEEE : occupancy_layer
+W20261217 12:19:00.400641    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_10ColorVoxelEEE : color_layer
+W20261217 12:19:00.400645    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9EsdfVoxelEEE : esdf_layer
+W20261217 12:19:00.400650    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14FreespaceVoxelEEE : freespace_layer
+W20261217 12:19:00.400655    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9TsdfVoxelEEE : tsdf_layer
+E20261217 12:19:00.400658    68 serializer.cpp:125] Unrecognized layer type, can't serialize: N6nvblox14MeshBlockLayerINS_5ArrayI6__halfLm128EEEEE
+W20261217 12:19:00.491798    68 layer_type_register.cpp:62] Layer not found, valid options: 
+W20261217 12:19:00.491851    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_12FeatureVoxelEEE : feature_layer
+W20261217 12:19:00.491858    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14OccupancyVoxelEEE : occupancy_layer
+W20261217 12:19:00.491863    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_10ColorVoxelEEE : color_layer
+W20261217 12:19:00.491868    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9EsdfVoxelEEE : esdf_layer
+W20261217 12:19:00.491871    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14FreespaceVoxelEEE : freespace_layer
+W20261217 12:19:00.491875    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9TsdfVoxelEEE : tsdf_layer
+E20261217 12:19:00.491879    68 serializer.cpp:125] Unrecognized layer type, can't serialize: N6nvblox14MeshBlockLayerINS_5ColorEEE
+W20261217 12:19:00.609473    68 layer_type_register.cpp:62] Layer not found, valid options: 
+W20261217 12:19:00.609524    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_12FeatureVoxelEEE : feature_layer
+W20261217 12:19:00.609530    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14OccupancyVoxelEEE : occupancy_layer
+W20261217 12:19:00.609536    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_10ColorVoxelEEE : color_layer
+W20261217 12:19:00.609541    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9EsdfVoxelEEE : esdf_layer
+W20261217 12:19:00.609546    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_14FreespaceVoxelEEE : freespace_layer
+W20261217 12:19:00.609551    68 layer_type_register.cpp:64] N6nvblox15VoxelBlockLayerINS_9TsdfVoxelEEE : tsdf_layer
+E20261217 12:19:00.609555    68 serializer.cpp:125] Unrecognized layer type, can't serialize: N6nvblox14MeshBlockLayerINS_5ArrayI6__halfLm128EEEEE

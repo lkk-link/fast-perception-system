@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/unitree/g1_stock_20261217.0SqYkX/power_02/tools/power_observer_81.py", line 77, in <module>
+    with socketserver.ThreadingUnixStreamServer(sockpath(),ReadOnly) as service:
+  File "/home/unitree/g1_stock_20261217.0SqYkX/power_02/tools/power_observer_81.py", line 16, in sockpath
+    return str(Path(os.environ['TEST'])/'power_02'/'observations.sock')
+  File "/usr/lib/python3.8/os.py", line 675, in __getitem__
+    raise KeyError(key) from None
+KeyError: 'TEST'

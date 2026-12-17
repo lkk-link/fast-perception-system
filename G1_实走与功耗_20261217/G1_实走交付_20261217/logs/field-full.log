@@ -1,0 +1,16 @@
+Results /home/unitree/g1_stock_20261217.0SqYkX/results/20261217T042157_891993Z
+Running preflight
+preflight {"status": "OK", "reason": "", "epoch_ns": 1797481324900767082}
+Running smoke
+smoke {"status": "OK", "reason": "", "epoch_ns": 1797481428006492246}
+Running idle
+idle {"status": "ABORT", "reason": "ValueError: Insufficient 30 s idle samples", "epoch_ns": 1797481458646649019}
+p0_dense_480 {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458683500466}
+p0_uniform_384 {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458687882762}
+p0_uniform_320 {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458692394278}
+p0_map_certified {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458696684285}
+p0_fixed_interval {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458700988723}
+p1_k300_uniform_384 {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458705257705}
+p1_k300_dense_480 {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458712233161}
+p2_rolling {"status": "SKIP", "reason": "idle did not pass", "epoch_ns": 1797481458715992976}
+Verified archive /home/unitree/g1_stock_20261217.0SqYkX/results/20261217T042157_891993Z.tar.gz

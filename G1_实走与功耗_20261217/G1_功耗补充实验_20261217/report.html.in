@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 · 机载算法能耗对比</title>
+<style>
+:root{--ink:#132c3b;--muted:#485f6c;--accent:#006b60;--bg:#f4f7f7;--line:#dae3e5;--blue:#32558c;--orange:#a84c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.65 "Microsoft Yahei UI","PingFang SC",system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:0 auto;padding:36px 24px 65px}header,section{padding:26px 30px;border:1px solid var(--line);border-radius:14px;margin:0 0 18px;background:white}
+header{background:#102e3d;color:white;border:0;overflow:hidden;position:relative}.cap,.nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.cap{font-size:13px;color:#b5dcdb;letter-spacing:1.2px}
+.badge{padding:4px 10px;border-radius:6px;color:#ffdeae;background:#513a29;font-weight:600;font-size:13px}h1{font-size:clamp(25px,4.4vw,36px);letter-spacing:1px;margin:18px 0 4px}
+h2{font-size:20px;line-height:1.5;margin:0}h3{font-size:16px;margin:15px 0 4px}p{margin:7px 0 12px}
+header p{color:#d9e6ec}.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;border-top:1px solid #38505a;margin-top:23px;padding-top:17px}
+.strip small,.strip span{display:block;color:#bfced7;font-size:13px}.strip strong{display:block;color:#97eedc;font-size:25px}
+small,.note{font-size:13px;color:var(--muted)}.intro{font-size:14px;color:var(--muted)}a{color:var(--accent);text-underline-offset:3px}
+.controls{display:flex;flex-wrap:wrap;gap:5px}button,select{font:inherit;font-size:14px;padding:8px 11px;border-radius:6px;border:1px solid var(--line);color:var(--ink);background:white;cursor:pointer}
+button:hover,select:hover{background:#f1f7f6}button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #e6a056;outline-offset:2px}
+.row{display:grid;grid-template-columns:145px 1fr 106px 91px;align-items:center;gap:12px;margin:15px 0;font-size:14px}.row b,.row span{text-align:right}.row span{color:var(--muted);font-size:13px}
+.track{height:22px;background:#edf1f4;border-radius:3px}.bar{height:100%;border-radius:3px;background:#54728b}
+.hint{padding:12px 15px;border-left:4px solid var(--accent);background:#eef8f5;margin-top:18px;font-size:14px}
+.scroll{overflow-x:auto;margin:12px 0}table{font-size:14px;border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}th{font-size:13px;background:#f0f4f5;color:#405766}td:first-child,th:first-child{text-align:left}
+tr:hover{background:#f0f8f7}tr.mc{background:#edfaf6}tr.alt{color:var(--blue)}.good{color:var(--accent)}.warn{color:var(--orange)}
+#trace{width:100%;display:block;margin-top:10px}#trackinfo{font-size:14px;min-height:23px;color:var(--accent)}.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.dot{display:inline-block;margin:0 6px 2px 0;width:11px;height:3px}details{padding:10px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:700}
+footer{display:flex;gap:18px;font-size:14px;flex-wrap:wrap;padding:0 4px}.key{font-weight:650;color:var(--accent)}
+@media(max-width:700px){body{font-size:14px}main{padding:12px 9px 40px}header,section{padding:16px 13px}.row{grid-template-columns:100px 1fr 71px;gap:7px;font-size:12px}.row span{display:none}.row b{white-space:nowrap}.strip{gap:8px;grid-template-columns:1fr 1fr}.strip strong{font-size:18px}.strip small,.strip span{font-size:11px}button{font-size:13px;padding:6px 9px}h2{font-size:18px}.note{font-size:12px}#trace{min-width:590px}}
+@media print{body{background:white;font-size:12px}main{padding:0}header,section{break-inside:avoid;padding:16px 18px}*{print-color-adjust:exact}.controls,footer{display:none}table{font-size:11px}td,th{padding:6px 4px}th{font-size:11px}}
+</style>
+<main>
+<header><div class="cap"><span>UNITREE G1　/　ORIN NX 16 GB　 ·　2026.12.17</span><span class="badge">补充实验　·　底层采样 81 ms</span></div>
+<h1>每处理一帧，哪组更省电？</h1>
+<p id="lead"></p><div class="strip" id="strip"></div></header>
+<section><div class="nav"><h2>P0　同一段实走，五种建图策略</h2>
+<div class="controls" id="switch"></div></div>
+<p class="intro" id="sub"></p>
+<div id="bars" aria-live="polite"></div><div class="hint" id="contrast"></div>
+</section>
+<section><h2>算法组实测明细</h2>
+<p class="intro">原装 D435i 和 MID360 采集的 field01。P0 与 P1 各用相同的前 180 帧，先预热 30 帧，再计量 150 帧。P1 单列为 K300 测速，现场没有精度真值。</p>
+<div class="scroll"><table><thead><tr><th>策略</th><th>均功率 W</th><th>超空载 W</th><th>总 J/帧</th><th>净 J/帧</th><th>帧/秒</th><th>P95 ms</th><th>峰温 °C</th></tr></thead><tbody id="values"></tbody></table></div>
+<p id="k300" class="note"></p>
+<p class="note">每帧净能耗扣除同批空载。功率按测量窗口计算，帧率按程序的帧内计时计算，两者的时间范围不同。用原始功率积分得到焦耳数。</p></section>
+<section><div class="nav"><h2>分组功率曲线</h2><label>观察组　<select id="pick"></select></label></div>
+<p class="intro" id="tracehead"></p><div class="legend"><span><i class="dot" style="background:#006b60"></i>模块输入 VDD_IN</span><span><i class="dot" style="background:#405fa2"></i>CPU / GPU / CV 共用轨</span><span><i class="dot" style="background:#b8621e"></i>SOC 轨</span></div>
+<div class="scroll"><svg id="trace" viewBox="0 0 960 263" role="img" aria-label="功率随时间变化"></svg></div><div id="trackinfo" aria-live="polite"></div><div class="note">按首个有效样本起每秒分箱，显示箱内读数均值，末箱可能不足一秒。移到曲线上查看各秒。各轨有包含关系，请勿相加。表中统计使用未分箱的原始样本。</div></section>
+<section><h2>P2　600 秒滚动长测</h2><p id="long"></p><p class="note" id="longnote"></p>
+<h3>同一段输入在各轮的表现</h3><p class="note">预热后，每 194 帧为一个完整窗口。四个窗口的来源帧号和顺序相同，余下 11 帧只计入整段结果。表内数值均取窗口均值，高清帧列为计数。</p>
+<div class="scroll"><table><thead><tr><th>计量帧序号</th><th>高清帧</th><th>输入 W</th><th>耗时 ms</th><th>系统已用 MiB</th><th>PyTorch 已分配 MiB</th><th>温度 °C</th></tr></thead><tbody id="windows"></tbody></table></div>
+<p class="hint">首尾完整窗口均有 47 帧高清图。相同来源、相同分辨率且探测状态相同的 58 对帧，平均耗时从 595.0 增至 619.4 ms。系统已用内存增长，PyTorch 已分配显存均值基本持平。现有记录不能定位原因。</p></section>
+<section><h2>为什么另做补充轮</h2>
+<p id="about"></p>
+<div class="scroll"><table><thead><tr><th>30 秒核验</th><th>命令间隔</th><th>有效读数</th><th>实际均间隔</th><th>实际频率</th><th>270 条门槛</th></tr></thead><tbody id="idle"></tbody></table></div>
+<details><summary>各组实际采样间隔和覆盖范围</summary><div class="scroll"><table><thead><tr><th>组别</th><th>有效样本</th><th>跨度 s</th><th>频率 Hz</th><th>均间隔 ms</th><th>P95 ms</th><th>最长 ms</th></tr></thead><tbody id="rates"></tbody></table></div></details>
+<details><summary>计算方法和适用范围</summary><p>功率取 VDD_IN 当前值的样本算术均值。按接收时间戳作梯形积分，再扣除同批空载功率乘首末样本跨度，除以计量帧数，得到每帧净能耗。采样间隔是记录时间之差，包含读取和调度开销。</p>
+<p>功率是 Orin 模块输入，含原有后台负载，不能推算整台 G1 的续航或每层网络的单独用电。帧率包含更新、局部查询与 CUDA 同步，排除输入解码、写盘和 ROS。固定运行次序、动态频率与温度可能影响结果，单轮差异不证明精度或稳定排名。</p>
+<p>电池供电，MAXN 0，时钟动态。<a href="https://docs.nvidia.com/jetson/archives/r35.3.1/DeveloperGuide/text/SD/PlatformPowerAndPerformance/JetsonOrinNanoSeriesJetsonOrinNxSeriesAndJetsonAgxOrinSeries.html">NVIDIA 电源轨定义</a>　<a href="https://docs.nvidia.com/jetson/archives/r35.3.1/DeveloperGuide/text/AT/JetsonLinuxDevelopmentTools/TegrastatsUtility.html">tegrastats 读数说明</a></p></details>
+</section>
+<footer><a href="FIELD_NOTES.md">测试记录</a><a href="groups.csv">分组数据 CSV</a><a href="comparisons.csv">配对差值 CSV</a><a href="power_audit.json">复算数据</a><a href="pc_verification.json">校验记录</a></footer>
+</main>
+<script>
+(()=>{
+const data=__EMBEDDED__;
+for(const w of data.long_diagnostics.windows){
+ document.getElementById('windows').innerHTML+=tr([w.first_measured+' – '+w.last_measured,w.hd,w.power_w.toFixed(2),w.mean_ms.toFixed(1),w.mean_used_mib.toFixed(0),w.cuda_allocated_mib.toFixed(1),w.mean_temp_c.toFixed(1)])
+}
+const $=id=>document.getElementById(id), R=data.supplemental_81ms, pretty=(x,n=2)=>Number.isFinite(x)?x.toFixed(n):'—'
+const all=Object.values(R), p0=all.filter(x=>x.group.startsWith('p0')&&x.status==='OK'), d=R.p0_dense_480, mc=R.p0_map_certified, fx=R.p0_fixed_interval, long=R.p2_rolling, idle=R.idle
+const pct=(x,y)=>100*(x/y-1), delta=(x,y)=>x>=y?'高 '+pretty(pct(x,y),1)+'%':'低 '+pretty(-pct(x,y),1)+'%', signed=x=>(x>0?'+':'')+pretty(x,1)+'%'
+const lowest=key=>[...p0].sort((a,b)=>a[key]-b[key])[0], top=lowest('net_j_per_frame'), low=lowest('power_w'), fast=[...p0].sort((a,b)=>b.fps-a.fps)[0]
+const stat=(name,num,note)=>'<div><small>'+name+'</small><strong>'+num+'</strong><span>'+note+'</span></div>'
+$('lead').textContent='P0 中，'+top.label+' 的单帧净能耗最低，每帧 '+pretty(top.net_j_per_frame)+' J。与全高清 480 相比，单帧净能耗'+delta(top.net_j_per_frame,d.net_j_per_frame)+'，处理速度'+delta(top.fps,d.fps)+'。'
+$('strip').innerHTML=stat('最低单帧净能耗',pretty(top.net_j_per_frame)+' J/帧',top.label)+stat('最低平均功率',pretty(low.power_w)+' W',low.label)+stat('最高帧率',pretty(fast.fps,3)+' 帧/秒',fast.label)
+const metrics={net_j_per_frame:['净能耗','J/帧','越低越省电'],power_w:['平均功率','W','越低表示相同时间内耗电越少'],fps:['处理速度','帧/秒','越高越快'],p95_ms:['P95 耗时','ms','越低表示慢帧的耗时越短']}
+for(const [id,[title]] of Object.entries(metrics)){
+ const el=document.createElement('button'); el.textContent=title; el.onclick=()=>plot(id); el.dataset.id=id; $('switch').append(el)
+}
+function plot(key){
+ const [title,unit,desc]=metrics[key]
+ $('sub').textContent=title+'以 '+unit+' 计，'+desc+'。条形从零起算，百分比以全高清 480 为基准。'
+ for(const b of $('switch').children)b.setAttribute('aria-pressed',String(b.dataset.id===key))
+ const max=Math.max(...p0.map(r=>r[key]))
+ $('bars').innerHTML=p0.map(r=>'<div class="row"><div>'+r.label+'</div><div class="track"><div class="bar" style="width:'+100*r[key]/max+'%;background:'+(r===mc?'#006b60':r===fx?'#498f89':r===d?'#41546a':'#6d88a2')+'"></div></div><b>'+pretty(r[key],key==='p95_ms'?0:key==='fps'?3:2)+' '+unit+'</b><span>'+(r===d?'基准':signed(pct(r[key],d[key])))+'</span></div>').join('')
+ $('contrast').textContent=mc.status==='OK'&&fx.status==='OK'?'地图触发和定间隔组在计量段各用了 '+mc.hd_measured+' 帧高清图。相同高清帧预算下，地图触发的'+title+'比定间隔'+delta(mc[key],fx[key])+'。这一次的差距不能说明两种方法的精度差异。':'同预算对照未完成。'
+}
+plot('net_j_per_frame')
+function tr(cells,style=''){return '<tr class="'+style+'"><td>'+cells.join('</td><td>')+'</td></tr>'}
+const name=r=>r.group.startsWith('p')?r.group.slice(0,2).toUpperCase()+' · '+r.label:r.label
+for(const r of all.filter(a=>a.group.startsWith('p'))){
+ $('values').innerHTML+=r.status==='OK'?tr([name(r),pretty(r.power_w),pretty(r.increment_w),pretty(r.gross_j_per_frame),'<b>'+pretty(r.net_j_per_frame)+'</b>',pretty(r.fps,3),pretty(r.p95_ms,0),pretty(r.max_temp_c,1)],r===mc?'mc':r.group.startsWith('p1')?'alt':''):tr([name(r),r.status,...Array(6).fill('—')],'warn')
+}
+$('k300').textContent=[[R.p1_k300_uniform_384,R.p0_uniform_384],[R.p1_k300_dense_480,d]].filter(([a,b])=>a.status==='OK'&&b.status==='OK').map(([a,b])=>a.label+' 相对同分辨率 P0，净能耗'+delta(a.net_j_per_frame,b.net_j_per_frame)+'，帧率'+delta(a.fps,b.fps)+'。').join(' ')
+if(long.status==='OK'){
+ $('long').textContent='计量 '+pretty(long.duration_s,1)+' 秒，共 '+long.measured+' 帧。平均输入功率 '+pretty(long.power_w)+' W，净能耗 '+pretty(long.net_j_per_frame)+' J/帧。首尾各 10% 帧的平均耗时从 '+pretty(long.first_decile_ms,0)+' ms 变为 '+pretty(long.last_decile_ms,0)+' ms。'
+ $('longnote').textContent='证据池峰值 '+pretty(long.peak_pool_mib)+' MiB，累计移出 '+long.evicted_blocks+' 块。首尾各 10% 的系统内存已用量均值分别为 '+pretty(long.first_decile_used_mib,0)+' 和 '+pretty(long.last_decile_used_mib,0)+' MiB。仅按本次时长观察，不外推长期稳定性。'
+}else{$('long').textContent=long.status+' '+long.reason}
+$('about').textContent='标准轮保持 100 ms，空载读数不足，P0 至 P2 均已跳过。宿主机直接测量也有同样延迟。补充轮只把底层命令间隔改为 81 ms，依然按 30 秒至少 270 条验收。采样没有补点，标准轮仍保留原判定。'
+for(const [title,ms,r] of [['标准轮空载',100,data.standard_100ms_idle],['宿主直测',100,data.direct[0]],['宿主直测',81,data.direct[1]],['补充轮空载',81,idle]]) {
+ $('idle').innerHTML+=tr([title,ms+' ms',r.power_samples,pretty(r.mean_gap_ms)+' ms',pretty(r.effective_hz)+' Hz',r.power_samples>=270?'达到':'未达到'],r.power_samples>=270?'good':'warn')
+}
+for(const r of all.filter(a=>a.status==='OK')){
+ $('rates').innerHTML+=tr([name(r),r.power_samples,pretty(r.power_span_s),pretty(r.effective_hz),pretty(r.mean_gap_ms),pretty(r.p95_gap_ms),pretty(r.max_gap_ms)])
+ $('pick').add(new Option(name(r),r.group))
+}
+$('pick').value=mc.status==='OK'?mc.group:d.group
+function render(){
+ const r=R[$('pick').value], rows=data.traces[r.group], svg=$('trace'), width=884, origin=54, T=rows.at(-1)[0]+1
+ const M=Math.max(10,5*Math.ceil(Math.max(...rows.map(a=>a[1]))/5)), x=i=>origin+(i+.5)/T*width, y=v=>219-v/M*196
+ $('tracehead').textContent='有效跨度 '+pretty(r.power_span_s)+' 秒，共 '+r.power_samples+' 条读数，实际平均 '+pretty(r.effective_hz)+' Hz。输入功率均值 '+pretty(r.power_w)+' W。'
+ const label=(x,y,t,anchor='end')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="14" fill="#405666">'+t+'</text>'
+ let code=label(origin-12,14,'W')+label(940,251,'秒','start')
+ for(let v=0;v<=M;v+=5)code+='<path d="M54 '+y(v)+'h884" stroke="#dbe3e4"/>'+label(42,y(v)+4,v)
+ for(let i=0;i<=5;i++)code+=label(origin+i*width/5,246,Math.round(i*T/5),'middle')
+ for(const [col,color] of [[1,'#006b60'],[2,'#405fa2'],[3,'#b8621e']]){
+  code+='<path d="'+rows.map((a,i)=>(i===0||a[0]-rows[i-1][0]>1?'M':'L')+pretty(x(a[0]))+' '+pretty(y(a[col]))).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="1.9"/>'
+ }
+ svg.innerHTML=code+'<path id="cursor" stroke="#627488" stroke-dasharray="4 3"/>'
+ const hover=i=>{
+   const row=rows.reduce((b,a)=>Math.abs(a[0]-i)<Math.abs(b[0]-i)?a:b,rows[0])
+   $('cursor').setAttribute('d','M'+x(row[0])+' 23V219')
+   $('trackinfo').textContent='第 '+(row[0]+1)+' 秒　输入 '+pretty(row[1])+' W　计算共用轨 '+pretty(row[2])+' W　SOC '+pretty(row[3])+' W　共 '+row[4]+' 条'
+ }
+ svg.onpointermove=e=>{const rect=svg.getBoundingClientRect();hover(Math.floor(((e.clientX-rect.left)/rect.width*960-origin)*T/width))}
+ hover(0)
+}
+$('pick').onchange=render;render()
+})()
+</script></html>

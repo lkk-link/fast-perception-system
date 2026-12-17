@@ -1,0 +1,30 @@
+{
+  "robot_file_count": 521,
+  "raw_sha256": "b094042f90069cf27a769b87df39e145831efd7cc5b4dc9ca4d4a515147a4a2b",
+  "raw_frames": 2660,
+  "success": true,
+  "checked_files": 521,
+  "benchmark": [
+    {
+      "stamp": "20261217T042111_171906Z",
+      "sha256": "806c297cfa61b070a1c6c683628894bd6e47a0c268fc135b312591915edb80b5",
+      "members": 11
+    },
+    {
+      "stamp": "20261217T042157_891993Z",
+      "sha256": "a20282fe75468a42e8a9e80fc6e9c1f5a3ead84fdb3b332df7a96fb9bef0c316",
+      "members": 105
+    }
+  ],
+  "visuals": {
+    "field01-01-semantic.png": "33345e155cfdbc7e009d35826e9d1e7bfc329efc84c975965ffbb034787356c4",
+    "field01-02-semantic.png": "28bfc94bc61ff97ca17b033946310c6c71f1f951ac051bbadae6b9a38445e32e",
+    "field01-03-instance.png": "fee3cb6ecbad05d8609f0e92d752a1d56e6b53f1e5204fbb39cdd63234c8e755",
+    "field01-04-semantic.png": "1d44867300915d5cfcd420c54f5b00a013ae220ea2e1e649bb837fb8df59b6d9",
+    "field01-05-instance.png": "90877a9f76b18f088107ffef3888af0f91f1210059db3fef28fc99f5ddcee132",
+    "field01-06-return.png": "6508eb408082c674cda8547ed82df79509832b0134e82a27991747349739d6a5",
+    "scene-01.jpg": "d2d6687f3fe37cd372e46c0c3534c0354196b164657ea94675186c0de973e729",
+    "scene-02.jpg": "c51d825423c32ebb290c67c147cdef116202cf9a9b4ae2bb8ba0859786af5b8a",
+    "scene-03.jpg": "e31b69301cc77558eeb8b9bed63810aa945a6dc2fc4505ecf48991b59ef5e879"
+  }
+}

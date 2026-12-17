@@ -1,0 +1,200 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 实走建图 · 现场记录</title><link rel="icon" href="data:,"><style>
+*{box-sizing:border-box}body{background:#f4f7f8;color:#153444;font:16px/1.78 "Segoe UI","Microsoft YaHei",sans-serif;margin:0}main,header>div{margin:auto;width:min(1140px,92vw)}
+header{background:#103543;color:white;border-bottom:4px solid #30b59b}header>div{padding:34px 0 38px}small{color:#8bdcca;letter-spacing:2px;font-weight:700}header h1{font-size:clamp(25px,3.3vw,40px);margin:6px 0 24px;line-height:1.4}
+nav,.numbers{display:flex;gap:16px;flex-wrap:wrap}nav a{display:block;color:#073843;text-decoration:none;background:#92ead0;font-weight:700;border-radius:7px;padding:8px 19px}nav a:nth-child(n+3){background:transparent;color:#f6ffff;border:1px solid #98c4cc}
+.numbers{padding:24px 0 7px;gap:10px}.numbers div{flex:1;min-width:145px;background:white;border:1px solid #d8e2e4;border-radius:9px;padding:13px 20px;color:#416170;font-size:14px}.numbers b{display:block;font-size:27px;line-height:1.25;color:#087466}.numbers div:last-child b{color:#ad512a}
+main{padding-bottom:70px;overflow-wrap:anywhere}a{color:#086d79;text-underline-offset:4px}a:hover{opacity:.75}h2{font-size:24px;margin:42px 0 12px;border-top:1px solid #c5d8dc;padding-top:24px}table{width:100%;border-collapse:collapse;background:white;font-size:14px}td,th{text-align:left;padding:10px 12px;border-bottom:1px solid #dbe5e6}th{background:#e1eeef}code{background:#e5edf0;padding:2px 4px;border-radius:4px;font-size:.9em}li{margin:12px auto}.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px}.shots a{background:white;border:1px solid #d3e0e3;overflow:hidden;border-radius:7px;text-decoration:none}.shots img{display:block;width:100%;aspect-ratio:1.52;object-fit:contain;background:#e9efef}.shots span{display:block;padding:8px 12px;font-weight:600;font-size:14px}.wide{overflow-x:auto;margin:16px 0}table{min-width:610px}@media print{header{background:white;color:black}nav{display:none}.wide{overflow:visible}a{color:inherit}tr,.shots a{break-inside:avoid}}
+</style></head><body><header><div><small>FIELD 01　 /　 2026.12.17</small><h1>G1 原装相机实走建图与机载测试</h1><nav><a href="map.html">打开三维表面 ↗</a><a href="trajectory.html">查看实走轨迹 ↗</a><a href="#gallery">截图与实景</a><a href="FIELD_NOTES.md">原始记录</a><a href="pc_verification.json">校验结果</a></nav></div></header><main>
+<section class="numbers"><div>原始彩深帧对<b>2,660</b></div><div>实际建图帧<b>194</b></div><div>最远水平距离<b>6.20 m</b></div><div>终点偏移估计<b>0.21 m</b></div><div>空载采样未通过<b>251 / 270</b></div></section>
+<p>2026 年 12 月 17 日 · 上海时间 · 批次 <code>field01</code> · 原装 RealSense D435i + MID360 + FAST-LIO</p>
+<p><strong>实走建图通过，标准测速套件未通过。</strong> 现场人员全程遥控，确认返回出发处。系统处理并保留 194 帧，超过 180 帧门槛。两次自检和精度对照通过。空载功耗样本数不足，原程序跳过了后续 8 组，未产生正式速度对比或长测结论。</p>
+<p><a href="trajectory.html">查看实走轨迹</a>　<a href="map.html">旋转最终三维表面</a>　<a href="visuals/">查看六张现场截图和三张实景照片</a>　<a href="results/20261217T042157_891993Z/suite.json">标准套件原始判定</a>　<a href="pc_verification.json">电脑端校验</a></p>
+<h2>一　现场与采集范围</h2>
+<p>现场为木地板室内空间，包含弧形白沙发、圆茶几、办公椅、带写字板的座椅和白色桌面。人工分段遥控 G1 行走，包含起步前、停留、转弯和回到起点的时段。未启动 PosNav、宇树导航或自动运动控制，测试程序未发送运动指令。D555 安装已按现场决定搁置，本批次没有使用外接相机数据。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>环节</th>
+<th style="text-align: right;">实测值</th>
+<th>判读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原装 D435i</td>
+<td style="text-align: right;">2,660 对，14.99 Hz</td>
+<td>640 × 480，RGB8 和对齐到彩色坐标的米制深度，原始配对深度有效率中位数 98.93%</td>
+</tr>
+<tr>
+<td>FAST-LIO</td>
+<td style="text-align: right;">1,760 条，9.86 Hz</td>
+<td><code>/Odometry_loc</code>，原始 <code>camera_init → body</code>，覆盖 178.37 秒</td>
+</tr>
+<tr>
+<td>实时组帧</td>
+<td style="text-align: right;">234 组，177.09 秒</td>
+<td>12:15:58 至 12:18:55。按最新可插值画面限速到目标 1.35 Hz，实测 1.32 Hz，另有 2 次位姿间隔不合格</td>
+</tr>
+<tr>
+<td>传输</td>
+<td style="text-align: right;">234 / 234</td>
+<td>网关、工作进程全部收到，网关未替换输入，载荷校验一致</td>
+</tr>
+<tr>
+<td>原版建图</td>
+<td style="text-align: right;">194 / 234</td>
+<td>最新帧队列替换了 40 帧，原版保存 194 份审计输入，逐份与同步源数据匹配</td>
+</tr>
+<tr>
+<td>地图接收</td>
+<td style="text-align: right;">193 / 194</td>
+<td>接收器少了第 7 版，收到了第 194 版，对应源序号 233。已有地图逐包校验通过</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="inputs/field01/camera/summary.json">采集摘要</a>　<a href="runs/field01/source-result.json">组帧记录</a>　<a href="logs/field01-inspection.json">机载交叉检查</a>　<a href="runs/field01/result.json">原版结果</a></p>
+<p>同步源使用 D435i 全局彩色帧时间戳。选中帧的彩深时间差绝对值中位 0.044 ms，配对时间差来自传感器时间戳，不能据此推断相机和雷达已硬同步。234 组全部有前后两条位姿包围，位姿间隔中位 100.14 ms，最大 105.67 ms。按原版组帧器做位置插值和四元数球面插值。未人工平移时间戳或补帧。</p>
+<p><strong>标定限制</strong>　沿用现场已经存在的 <a href="inputs/lio_from_camera_nominal.json">相机到机体的标称变换</a>，矩阵按 <code>body_from_camera</code> 使用，表示将相机坐标变换到机体坐标。没有在本次现场重新测量雷达到彩色光心的外参。实测静止时雷达 IMU 的 Z 轴约为 −1 g，直接显示 FAST-LIO 初始坐标会把地面放到上方。实走输入统一采用 <code>T_map_camera = diag(1,-1,-1,1) × T_camera_init_body × T_body_camera</code>，即绕世界 X 轴转 180°。这是坐标轴方向约定，未做重力精调，也没有改动相机外参。原始位姿保存在 <a href="inputs/field01/poses/Odometry_loc.jsonl">Odometry_loc.jsonl</a>。</p>
+<h2>二　运动范围和肉眼复核</h2>
+<ul>
+<li>最远水平距离 <strong>6.20 m</strong>，约在起录后 135.76 秒。到最远处后，于 165.83 秒回到起点 1 m 以内，最近约 <strong>0.17 m</strong>，终点三维偏移约 <strong>0.21 m</strong>。手动回访目标达成。测量基于 FAST-LIO 估计，现场没有外部真值，不能据此报告绝对定位误差或闭环精度。</li>
+<li>原始位姿水平跨度约 6.44 × 3.12 m。将 1,760 个机体位置逐段相加得到 37.27 m，包含步态摆动和静止抖动，不能当作净行走里程。首 180 个建图输入的相机位置覆盖约 164.09 秒，最远 6.12 m，结束时距初始相机位置约 1.05 m。完整回访要看全段。</li>
+<li>实走时从开始处理到最后一次提交共 178.79 秒，平均 <strong>1.09 帧/秒</strong>。单帧从开始处理到提交的中位耗时 655 ms，P95 为 1,304 ms。地图接收间隔中位 0.80 秒，P95 为 1.56 秒。组帧调度至机载地图接收的中位时间约 1.56 秒，P95 为 2.33 秒，未计浏览器绘制。地图可持续更新，快速转向时会有明显延迟。上述实况数据不用于替代正式基准。</li>
+<li><a href="visuals/field01-01-semantic.png">桌椅截图</a> 与 <a href="visuals/scene-01.jpg">桌椅实景</a> 可对应地面、桌面和椅子。细椅腿、桌缘不完整，桌上小碗未在图例中单独显示。<a href="visuals/field01-04-semantic.png">途中俯视图</a> 出现沙发、椅子和桌子等预测，<a href="visuals/scene-02.jpg">沙发侧面实景</a> 能核对物体类别。沙发边缘夹有少量其他标签和空洞，有局部混分的可能。地面散线等细物的可见性不足，不应据此判断通行安全。手机照片与截图没有做像素级配准，不能用来定量评估重影或分割准确度。</li>
+<li>原版在线发布以相机为中心的 3 m 局部立方体，体素边长 4 cm，每包 75³ 个查询位置。最后快照中已知语义 31,093 个查询位置。融合检查点保存 63,299 个语义体素，最终导出表面 24,533 个顶点，其中 17,350 个标签为地面，5,150 个未知。途中出现的沙发在最终导出表面中没有同名标签。滑窗、局部查询和表面导出的覆盖范围不同，不能仅由最终文件推断全程漏检或完整覆盖。</li>
+<li><a href="runs/field01/worker.log">原始工作日志</a> 有 nvblox 无法序列化部分 MeshBlockLayer 的提示。PLY、表面属性、融合 NPZ 和末帧地图均已回读，未测试从 .blox 恢复完整网格，不将检查点恢复能力记为通过。</li>
+</ul>
+<h2 id="gallery">实走截图与现场照片</h2><p>点击图片可查看原图。六张截图拍摄于实走期间，三张手机照片用于场景对照。</p><section class="shots"><a href="visuals/field01-01-semantic.png"><img loading="lazy" src="visuals/field01-01-semantic.png" alt="01　桌椅区 · 语义"><span>01　桌椅区 · 语义</span></a><a href="visuals/field01-02-semantic.png"><img loading="lazy" src="visuals/field01-02-semantic.png" alt="02　行进 · 语义"><span>02　行进 · 语义</span></a><a href="visuals/field01-03-instance.png"><img loading="lazy" src="visuals/field01-03-instance.png" alt="03　转向 · 实例"><span>03　转向 · 实例</span></a><a href="visuals/field01-04-semantic.png"><img loading="lazy" src="visuals/field01-04-semantic.png" alt="04　沙发区 · 语义"><span>04　沙发区 · 语义</span></a><a href="visuals/field01-05-instance.png"><img loading="lazy" src="visuals/field01-05-instance.png" alt="05　回程 · 实例"><span>05　回程 · 实例</span></a><a href="visuals/field01-06-return.png"><img loading="lazy" src="visuals/field01-06-return.png" alt="06　回访 · 语义"><span>06　回访 · 语义</span></a><a href="visuals/scene-01.jpg"><img loading="lazy" src="visuals/scene-01.jpg" alt="实景 01　桌椅与通道"><span>实景 01　桌椅与通道</span></a><a href="visuals/scene-02.jpg"><img loading="lazy" src="visuals/scene-02.jpg" alt="实景 02　沙发与茶几"><span>实景 02　沙发与茶几</span></a><a href="visuals/scene-03.jpg"><img loading="lazy" src="visuals/scene-03.jpg" alt="实景 03　办公区"><span>实景 03　办公区</span></a></section><h2>三　原版离线套件</h2>
+<p>在操作者确认 G1 停稳、有支撑和供电散热正常后运行。输入仅为本轮 <code>assets/runs/field01/input_received</code> 中的 194 份原版审计文件。没有使用历史轨迹或静态桌面数据。程序先执行 <code>--preflight --input &lt;本轮目录&gt; --rolling-main-map</code>，再执行 <code>--suite full --input &lt;同一目录&gt; --rolling-main-map --frames 180</code>。两轮都生成了校验通过的归档。归档完整和实验通过分别判定。</p>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>判定</th>
+<th>耗时和速度</th>
+<th>功率和能量</th>
+<th style="text-align: right;">峰值系统已用内存</th>
+<th style="text-align: right;">最高温度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自检，单独运行及套件内</td>
+<td>OK</td>
+<td>核验 180 帧，6 个扩展，无错误</td>
+<td>不适用</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>精度对照 smoke</td>
+<td>OK</td>
+<td>10 帧，阶段 28.42 s，原始 summary 0.688 FPS</td>
+<td>18.83 W，533.65 J</td>
+<td style="text-align: right;">5,995.48 MiB</td>
+<td style="text-align: right;">68.09 °C</td>
+</tr>
+<tr>
+<td>空载 idle</td>
+<td>ABORT</td>
+<td>30.0003 s，251 / 270 个有效样本</td>
+<td>原始读数 4.94 W，147.36 J，未达标</td>
+<td style="text-align: right;">3,173.86 MiB</td>
+<td style="text-align: right;">58.69 °C</td>
+</tr>
+<tr>
+<td>P0 五组</td>
+<td>SKIP</td>
+<td>480、384、320、map_certified、同预算 fixed_interval 均跳过</td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>P1 两组</td>
+<td>SKIP</td>
+<td>K=300 的 384 和 480 均跳过</td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>P2 滑窗长测</td>
+<td>SKIP</td>
+<td>600 秒未执行</td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="results/20261217T042157_891993Z/smoke/summary.json">精度原始摘要</a> 中最差配对的有效掩码 IoU 为 1.0，类别一致率 1.0，概率 MAE 为 0.0。只体现本轮 10 帧两种精度的数值对照，未评估真实语义精度。smoke 的 FPS 是程序按所计时区间计算的字段，不能当成 P0 性能。原版计时和功耗统计各有自己的时间区间。</p>
+<p><strong>未完成的原因</strong>　宿主调用保持 <code>tegrastats --interval 100</code>。在 <a href="results/20261217T042157_891993Z/idle/tegrastats.log">空载日志</a> 中，251 个有效样本跨度 29.821 秒，平均约 119.28 ms 才收到一个，缺 19 个样本。原版报告 <code>Insufficient 30 s idle samples</code>。空载数据不能用于扣除基线功耗。独立指定 p0、p1 或 p2 同样经过空载检查。未修改采样间隔、温度线、看门狗、失败处理、功耗模式或时钟。后续需在同样的 100 ms 设置下先验证宿主连续 30 秒能取得至少 270 个有效样本，再重测标准套件。</p>
+<h2>四　部署与雷达恢复</h2>
+<ul>
+<li>机载 Orin NX 16 GB，aarch64，L4T R35.3.1。使用已有 ARM64 镜像 <code>c79c88db1287</code> 和独立用户态环境，Python 3.10.12、PyTorch 2.3.0、CUDA 12.2、cuDNN 8.9.4，GPU 能力 8.7。保留原宿主环境。机载本地编译，独立副本 17 项单元测试通过。<a href="logs/versions.txt">版本与文件散列</a> · <a href="results/20261217T042111_171906Z/preflight/summary.json">自检摘要</a></li>
+<li>机载代码 <code>/home/unitree/g1_field_20261217.FpcSTppD/fast-perception-system</code>，分支 <code>orin-nx-bench-20261217</code>，提交 <code>77c7e1063b1711a7e0e6374dfc4e68e7d2319386</code>，运行前后工作树干净。部署目录 <code>/home/unitree/g1_stock_20261217.0SqYkX</code>，资产根为其下的 <code>assets</code>。新编写的采集、联网和校验脚本位于仓库外的 <code>tools/</code>，原项目、模型锁和 profile 未改。</li>
+<li>实机 ROS 2 Humble 使用 eth0 和域 0 订阅原生传感器。建图网关、读取器和查看器使用仅本机的域 78。输入来自同时运行的 RealSense 采集和位姿订阅进程，RGB-D 原子落盘后即时组合，使用原版 FrameAssembler 和原版网关传输。建图参数为 <code>--rolling-main-map --amr-mode map_certified --low-res 320x416 --publish-side-m 3</code>，保留输入审计。电脑通过 SSH 转发访问机载查看器，截图来自实走时浏览器。</li>
+<li>换电重启后，雷达 IP 可达，但两个上游话题均没有发布者。通过 <a href="https://github.com/unitreerobotics/unitree_sdk2_python/blob/master/unitree_sdk2py/b2/robot_state/robot_state_client.py">宇树官方 RobotStateClient 接口</a> 对应的服务查询，确认 <code>lidar_driver</code> 停止。现场确认无遮挡和支撑后仅启动该服务。8 秒收到 80 帧点云、1,596 条 IMU。再按现场 <code>start_live.sh</code> 和 <code>g1_live.yaml</code> 在同镜像独立容器中启动 FAST-LIO，原工作区只读，日志单独挂载，约 9.9 Hz 输出位姿。下一次重启应先查询服务并实际数消息，不能仅凭 ping 或 FAST-LIO 已启动判断可用。<a href="logs/services-lidar-enable.txt">服务返回</a> · <a href="logs/lidar-boot2-on.json">雷达实测</a> · <a href="logs/lidar-boot2-lio.json">位姿实测</a></li>
+<li>电池供电，更换后 98%，实走前读数 93%，结束后 88%，套件结束后 85%。现场反馈散热正常。MAXN 模式 0，风扇动态调速，GPU 时钟可变，未启用全频锁定。机载数据采集、FAST-LIO、查看器和测试均已停止，最后一次查询雷达驱动仍处于开启状态。未设置开机自启。</li>
+<li>交付目录仅含本轮实走及相关环境、诊断和测试。更早的静态诊断和曾使用旧输入的失败记录放在工作区另一个目录 <code>g1_d435i_20261217</code>，其中 <code>preserved_diagnostics.tar.gz</code> 和 <code>earlier_logs.tar.gz</code> 保留当时日志，不计入本轮。此前短试过其他功耗采集间隔，未用于这轮标准测试。第二张手机原图的背景屏幕可见远程访问信息，未纳入交付包，原文件保留在来源目录。</li>
+</ul>
+<h2>五　归档与完整性</h2>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="runs/field01/">runs/field01/</a></td>
+<td>原版 result.json、processed.jsonl、input_received、地图、PLY、状态和检查点。另有 live_capture/input_received 全部 234 组同步输入</td>
+</tr>
+<tr>
+<td><a href="inputs/field01/">inputs/field01/</a> 与 <a href="raw/">raw/</a></td>
+<td>相机参数、逐帧元数据、位姿记录文件和 2,660 对原始对齐帧压缩包。定位使用 Odometry_loc，同时记录 odom_torso 做旁路核对，fusion_odom_torso 未收到数据，保留空文件。没有录制全量原始激光扫描和 IMU 包</td>
+</tr>
+<tr>
+<td><a href="results/">results/</a></td>
+<td>两轮完整 UTC 目录、原始 tar.gz、外层 .sha256、内部 SHA256SUMS、状态和日志</td>
+</tr>
+<tr>
+<td><a href="visuals/">visuals/</a></td>
+<td>实走中 6 张浏览器截图与 3 张实景原图</td>
+</tr>
+<tr>
+<td><a href="logs/robot-bench-check.txt">logs/robot-bench-check.txt</a></td>
+<td>机载执行两层 sha256sum 复核的 116 条成功记录</td>
+</tr>
+<tr>
+<td><a href="pc_verification.json">pc_verification.json</a></td>
+<td>电脑逐项核对 521 个现场文件、2,660 个原始帧和两个套件归档内的 11 与 105 项，均一致</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wide"><table>
+<thead>
+<tr>
+<th>归档</th>
+<th>两端一致的 SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自检 20261217T042111_171906Z</td>
+<td><code>806c297cfa61b070a1c6c683628894bd6e47a0c268fc135b312591915edb80b5</code></td>
+</tr>
+<tr>
+<td>标准套件 20261217T042157_891993Z</td>
+<td><code>a20282fe75468a42e8a9e80fc6e9c1f5a3ead84fdb3b332df7a96fb9bef0c316</code></td>
+</tr>
+<tr>
+<td>raw_field01.tar.gz</td>
+<td><code>b094042f90069cf27a769b87df39e145831efd7cc5b4dc9ca4d4a515147a4a2b</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>电脑校验脚本使用 Python 3.11 标准库。先运行 <code>python verify_pc.py --raw</code> 再运行 <code>python verify_pc.py</code>。原始帧以流式方式解压并逐一核对，校验不启动感知推理。传输用的 field_delivery.tar.gz 已展开，其原包与校验文件保留在同级工作目录 <code>g1_d435i_20261217</code>。</p></main></body></html>

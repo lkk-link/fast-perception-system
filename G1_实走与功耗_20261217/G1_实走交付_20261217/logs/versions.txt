@@ -1,0 +1,13 @@
+77c7e1063b1711a7e0e6374dfc4e68e7d2319386
+4c730eeb4fd29dffab5d5be785cf391e34c2dbbbda26dae51d213c80d7d84508  /home/unitree/g1_field_20261217.FpcSTppD/fast-perception-system/model-lock.json
+ff506e15f9a68bea5e0b2da1c890fffbfe3bd46552d360a837312a75d9f0e5e0  /home/unitree/g1_field_20261217.FpcSTppD/fast-perception-system/deploy/g1/profile.json
+a7764f20851392628d1fe4958dae1658845b548912da94797c269c6132b7bdfa  /home/unitree/g1_field_20261217.FpcSTppD/fast-perception-system/env-unified.sh
+a7764f20851392628d1fe4958dae1658845b548912da94797c269c6132b7bdfa  assets/env-unified.sh
+7510843c5bd91c8f2eb19bed4b429638013373da0aa4930793000773e6048ee6  /home/unitree/g1_fastlio_20260927/deploy/g1_live.yaml
+fbac402c024569a62cfa2fd6d56a38b406384aab
+ 8081d3f046364cf58cc802c03baf6b40e238ddba lib/nicr-multitask-scene-analysis (8081d3f)
+ 497d39e0ed7197f46cfc7bfbf3e1dba76530f518 lib/nicr-scene-analysis-datasets (497d39e)
+7f4d5de40102d921460030f915a9a8deb48e35d8
+2026-12-17T12:19:53+08:00
+# R35 (release), REVISION: 3.1, GCID: 32827747, BOARD: t186ref, EABI: aarch64, DATE: Sun Mar 19 15:19:21 UTC 2023
+aarch64

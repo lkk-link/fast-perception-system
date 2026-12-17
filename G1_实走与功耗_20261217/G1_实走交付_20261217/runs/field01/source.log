@@ -1,0 +1,28 @@
+1797480916.178101 [78]    python3: selected interface "lo" is not multicast-capable: disabling multicast
+Ready. Waiting for /home/unitree/g1_stock_20261217.0SqYkX/assets/runs/field01/live.start
+Live 1/234 camera=0 age=71.8ms gap=100.7ms
+Live 10/234 camera=101 age=178.2ms gap=98.9ms
+Live 20/234 camera=215 age=144.6ms gap=101.1ms
+Live 30/234 camera=330 age=152.1ms gap=94.4ms
+Live 40/234 camera=443 age=183.8ms gap=100.6ms
+Live 50/234 camera=557 age=151.8ms gap=99.5ms
+Live 60/234 camera=670 age=203.0ms gap=100.0ms
+Live 70/234 camera=784 age=159.1ms gap=97.4ms
+Live 80/234 camera=897 age=183.3ms gap=100.7ms
+Live 90/234 camera=1011 age=183.6ms gap=98.8ms
+Live 100/234 camera=1126 age=111.9ms gap=100.1ms
+Live 110/234 camera=1238 age=217.8ms gap=100.0ms
+Live 120/234 camera=1353 age=163.0ms gap=101.1ms
+Live 130/234 camera=1467 age=138.5ms gap=100.8ms
+Live 140/234 camera=1581 age=132.0ms gap=100.6ms
+Live 150/234 camera=1694 age=135.8ms gap=99.3ms
+Live 160/234 camera=1808 age=149.1ms gap=100.4ms
+Live 170/234 camera=1921 age=192.5ms gap=101.9ms
+Live 180/234 camera=2035 age=204.1ms gap=100.2ms
+Live 190/234 camera=2151 age=134.3ms gap=99.5ms
+Live 200/234 camera=2265 age=163.6ms gap=100.3ms
+Live 210/234 camera=2380 age=99.7ms gap=99.9ms
+Live 220/234 camera=2494 age=143.3ms gap=103.6ms
+Live 230/234 camera=2608 age=168.4ms gap=100.2ms
+Live 234/234 camera=2654 age=162.4ms gap=99.6ms
+{"passed": true, "sent": 234, "saved": 234, "expected": 234, "requested_hz": 1.35, "topic": "/fast_perception/run_a4f1ad60051b/frame", "archive": "live_capture/input_received", "time_source": "D435i global color epoch, raw odometry stamp", "scope": "Fresh source archive and gateway delivery only. See result.json for worker processing.", "body_from_camera": [[1.0223748477015913e-21, -0.7030348401824582, 0.7111554074108032, 0.05719171259309504], [1.0000000000000002, -8.711913950840766e-17, -8.612577793505213e-17, -0.017499999837279324], [1.2250466967653948e-16, 0.7111554074108034, 0.7030348401824584, -0.004364117393865189], [0.0, 0.0, 0.0, 1.0]], "calibration_note": "Existing field nominal URDF matrix, no on-site extrinsic refinement", "max_odom_gap_ms": 200, "T_map_camera_init": [[1.0, 0.0, 0.0, 0.0], [0.0, -1.0, 0.0, 0.0], [0.0, 0.0, -1.0, 0.0], [0.0, 0.0, 0.0, 1.0]], "optical_frame": "camera_color_optical_frame", "odom_parent": "camera_init", "body_frame": "body", "start_unix_ns": 1797480956396411704, "gateway_last_frame_received": true, "assembler_drops": {"odometry_gap": 2}, "camera_selection": {"unselected_camera_indices": 2421, "sync_rejected": 2}, "pose_samples": 1758, "odom_arrival_minus_stamp_ms": {"min": 36.43663, "median": 57.995669500000005, "max": 109.307934}, "odom_bracket_gap_ms": {"min": 94.363212, "median": 100.1386645, "max": 105.665922}, "capture_to_publish_ms": {"min": 71.847944, "median": 161.4083225, "max": 241.824387}, "valid_depth_fraction": {"min": 0.9019010416666666, "median": 0.9897721354166666, "max": 0.9993424479166667}, "first_ns": 1797480958871562752, "last_ns": 1797481135966488576, "duration_s": 177.094925824, "selected_hz": 1.3156785769884758, "pair_quality": {"matched": 234, "absolute_rgb_depth_skew_ms": {"min": 0.043008, "median": 0.044032, "max": 0.044288}}, "gateway_received": 234, "gateway_hashes_match": true, "worker_audit_at_source_exit": 193}

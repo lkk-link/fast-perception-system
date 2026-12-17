@@ -1,0 +1,9 @@
+{"frame_count": 1, "evidence_pool_mib": 668.1875, "live_blocks": 42, "evicted": 0}
+{"frame_count": 100, "evidence_pool_mib": 668.1875, "live_blocks": 447, "evicted": 253}
+{"frame_count": 200, "evidence_pool_mib": 668.1875, "live_blocks": 421, "evicted": 940}
+{"frame_count": 300, "evidence_pool_mib": 668.1875, "live_blocks": 464, "evicted": 1385}
+{"frame_count": 400, "evidence_pool_mib": 668.1875, "live_blocks": 421, "evicted": 2075}
+{"frame_count": 500, "evidence_pool_mib": 668.1875, "live_blocks": 466, "evicted": 2526}
+{"frame_count": 600, "evidence_pool_mib": 668.1875, "live_blocks": 421, "evicted": 3210}
+{"frame_count": 700, "evidence_pool_mib": 668.1875, "live_blocks": 493, "evicted": 3687}
+{"frame_count": 800, "evidence_pool_mib": 668.1875, "live_blocks": 421, "evicted": 4345}

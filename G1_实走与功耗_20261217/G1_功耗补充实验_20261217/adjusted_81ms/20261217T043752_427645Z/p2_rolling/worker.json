@@ -1,0 +1,26 @@
+{
+  "frames": 817,
+  "duration_s": 600.0662236429998,
+  "amr": {
+    "mode": "map_certified",
+    "high": 196,
+    "low": 621,
+    "high_ratio": 0.23990208078335373,
+    "probes": 242,
+    "unknown": {
+      "mean": 0.14578712421415513,
+      "peak": 0.8731790781021118
+    },
+    "weak": {
+      "mean": 0.06106980161862602,
+      "peak": 0.4772922098636627
+    },
+    "changed": {
+      "mean": 0.08237171231688208,
+      "peak": 0.319966584444046
+    }
+  },
+  "irsa_log": "/home/unitree/g1_stock_20261217.0SqYkX/assets/runs/orin_20261217T043752_427645Z/p2_rolling/irsa_direct.log",
+  "recycled": 72035,
+  "native_cleared": 19072
+}

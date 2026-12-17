@@ -1,0 +1,29 @@
+{
+  "transfer_files": 174,
+  "onboard_checks": 140,
+  "experiments": [
+    {
+      "name": "20261217T042157_891993Z",
+      "sha256": "a20282fe75468a42e8a9e80fc6e9c1f5a3ead84fdb3b332df7a96fb9bef0c316",
+      "verified_files": 104,
+      "archive_members": 105,
+      "suite_passed": false
+    },
+    {
+      "name": "20261217T043734_271207Z",
+      "sha256": "8d8ff826346a78ce8c709569ba3a1b8b183ae8f8867352c518fcf20a30c41902",
+      "verified_files": 10,
+      "archive_members": 11,
+      "suite_passed": true
+    },
+    {
+      "name": "20261217T043752_427645Z",
+      "sha256": "ebcbf44faf44cd5487bb80eb06d26275cf213ae26ed49801059931de4d2162dd",
+      "verified_files": 128,
+      "archive_members": 129,
+      "suite_passed": true
+    }
+  ],
+  "matched_original_npz": 194,
+  "integrity_verified": true
+}

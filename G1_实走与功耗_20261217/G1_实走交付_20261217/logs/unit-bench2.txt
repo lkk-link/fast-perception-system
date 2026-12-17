@@ -1,0 +1,22 @@
+test_csv_detects_broken_stage_and_pool (__main__.Measurements) ... ok
+test_full_archive_and_checksums (__main__.Measurements) ... ok
+test_p0_matched_budget_and_p1_order (__main__.Measurements) ... ok
+test_packet_stream_and_p2_monotonic_replay (__main__.Measurements) ... ok
+test_smoke_failure_retained_no_retry (__main__.Measurements) ... ok
+test_smoke_gates (__main__.Measurements) ... ok
+test_arch_check (__main__.Preflight) ... ok
+test_cli_and_environment_switch (__main__.Preflight) ... ok
+test_low_memory_skip (__main__.Preflight) ... ok
+test_preflight_rejects_weight_decay (__main__.Preflight) ... ok
+test_required_metadata_and_protected_hashes (__main__.Preflight) ... ok
+test_kill_group_and_reap_after_timeout (__main__.Watchdog) ... ok
+test_memory_temperature_and_power_formats (__main__.Watchdog) ... ok
+test_red_lines_and_recovery (__main__.Watchdog) ... ok
+test_running_group_abort_saves_reason_and_stops_both (__main__.Watchdog) ... ok
+test_supervisor_interrupt_waits_for_cleanup (__main__.Watchdog) ... ok
+test_telemetry_timestamp_phases_and_energy (__main__.Watchdog) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.333s
+
+OK

@@ -1,0 +1,6 @@
+ScanNet: using subsample: '100' for 'valid'
+Loaded ScanNet dataset without files
+Removing channels for ignored classes in 'decoders.panoptic_decoder.head.weight'.
+Removing channels for ignored classes in 'decoders.panoptic_decoder.head.bias'.
+Fetching upstream 'dinov3_large_qkvb' (n_input_channels=4) for prefix 'encoder.backbone.model.'.
+Loaded delta checkpoint: re-added 368 backbone tensors from upstream 'dinov3_large_qkvb'.

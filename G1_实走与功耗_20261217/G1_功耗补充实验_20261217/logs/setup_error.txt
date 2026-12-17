@@ -1,0 +1,1 @@
+SUPPLEMENTAL: actual host tegrastats interval 81 ms instead of 100 ms. No threshold changes.

@@ -1,0 +1,300 @@
+[   16.157836] RTW: USB EP MAX_PKT_SZ:512-512
+[   16.157837] RTW: USB#4 bulkout size:512
+[   16.157838] RTW: 
+               usb_endpoint_descriptor(6):
+[   16.157839] RTW: bLength=7
+[   16.157840] RTW: bDescriptorType=5
+[   16.157840] RTW: bEndpointAddress=b
+[   16.157841] RTW: wMaxPacketSize=512
+[   16.157842] RTW: bInterval=0
+[   16.157843] RTW: RT_usb_endpoint_is_bulk_out = b
+[   16.157844] RTW: USB EP MAX_PKT_SZ:512-512
+[   16.157845] RTW: USB#5 bulkout size:512
+[   16.157846] RTW: 
+               usb_endpoint_descriptor(7):
+[   16.157846] RTW: bLength=7
+[   16.157847] RTW: bDescriptorType=5
+[   16.157848] RTW: bEndpointAddress=c
+[   16.157849] RTW: wMaxPacketSize=512
+[   16.157850] RTW: bInterval=0
+[   16.157851] RTW: RT_usb_endpoint_is_bulk_out = c
+[   16.157852] RTW: USB EP MAX_PKT_SZ:512-512
+[   16.157852] RTW: USB#6 bulkout size:512
+[   16.157854] RTW: nr_endpoint=8, in_num=1, out_num=7
+
+[   16.157854] RTW: USB_SPEED_HIGH
+[   16.158065] PHL: [MAC] MAC_AX_MAJOR_VER = 0
+               MAC_AX_PROTOTYPE_VER = 29
+               MAC_AX_SUB_VER = 89
+               MAC_AX_SUB_INDEX = 0
+[   16.164671] PHL: rtw_hal_mac_get_log_efuse_size: Logical efuse size = 2064!
+[   16.164677] PHL: rtw_hal_mac_get_log_efuse_size: Logical efuse size = 1296!
+[   16.164679] PHL: rtw_hal_mac_get_efuse_a_die_size: Efuse a die size = 16!
+[   16.164681] PHL: rtw_hal_mac_get_efuse_mask_size: efuse mask size = 129
+[   16.164684] PHL: rtw_hal_mac_get_efuse_mask_size: efuse mask size = 81
+[   16.164689] PHL: rtw_hal_mac_get_log_efuse_bt_size: BT Efuse log size = 1024!
+[   16.164692] PHL: rtw_hal_mac_get_efuse_bt_mask_size: bt efuse mask size = 64
+[   16.164821] PHL: [BTC], hal_btc_init(): Init 8852B!!
+[   16.164833] PHL: hal_hci_cfg_8852bu ===>
+[   16.164835] PHL: USB_SPEED_HIGH
+[   16.164836] PHL: Bulk-Out size - 512
+[   16.164837] PHL: Bulk-Out Number - 7
+[   16.164839] PHL: Bulk-In Number - 1
+[   16.164841] PHL: [MAC-INFO]- CV : 2
+[   16.164843] PHL: [MAC-INFO]- ACV : 1
+[   16.164844] PHL: [MAC-INFO]- FV : 255
+[   16.164845] PHL: [MAC-INFO]- AID : 0
+[   16.164847] PHL: [MAC-INFO]- tx_ch_num: 19
+[   16.164848] PHL: [MAC-INFO]- tx_data_ch_num: 10
+[   16.164849] PHL: [MAC-INFO]- wd_body_len: 24
+[   16.164851] PHL: [MAC-INFO]- wd_info_len: 24
+[   16.164852] PHL: [MAC-INFO]- pwr_seq_ver: 22
+[   16.164854] PHL: [MAC-INFO]- fifo_size: 196608
+[   16.164855] PHL: [MAC-INFO]- macid_num: 32
+[   16.164857] PHL: [MAC-INFO]- wl_efuse_size: 1536
+[   16.164858] PHL: [MAC-INFO]- efuse_size: 1216
+[   16.164860] PHL: [MAC-INFO]- log_efuse_size: 2048
+[   16.164862] PHL: [MAC-INFO]- bt_efuse_size: 512
+[   16.164863] PHL: [MAC-INFO]- sec_ctrl_efuse_size: 4
+[   16.164865] PHL: [MAC-INFO]- sec_data_efuse_size: 192
+[   16.164886] PHL: phl_msg_hub_init
+[   16.164907] PHL: [TM]: phl_test_module_init
+[   16.164919] PHL: _dispr_ctrl_init(): 
+[   16.164929] PHL: _phl_ser_mdl_init:: cser->evtsrc = 2
+[   16.164933] PHL: [PS_CMD], phl_register_ps_module(): 
+[   16.164935] PHL: [PS_CMD], _ps_mdl_init(): 
+[   16.164940] PHL: [PS_CMD], _ps_common_info_init(): 
+[   16.164944] PHL: [BTCCMD], phl_register_btc_module(): 
+[   16.164947] PHL: [BTCCMD], _btc_cmd_init(): 
+[   16.164964] PHL: --> _phl_snd_cmd_module_init
+[   16.164970] PHL: phl_macid_ctrl_init macid max_num:32
+[   16.165343] PHL: [PSTA] ###### FUN - phl_stainfo_ctrl_init LINE - 1001 #######
+[   16.165345] PHL: [PSTA] PHL_MAX_STA_NUM:128
+[   16.165346] PHL: [PSTA] sta_ctrl - q_cnt :128
+[   16.165348] PHL: #################################
+[   16.353418] Bluetooth: BNEP (Ethernet Emulation) ver 1.3
+[   16.353433] Bluetooth: BNEP socket layer initialized
+[   16.487235] using random self ethernet address
+[   16.494743] using random host ethernet address
+[   16.533215] hid-sensor-hub 0003:8086:0B3A.0001: No report with id 0xffffffff found
+[   16.737700] loop: module loaded
+[   16.778286] rtk_btusb: download_data done
+[   16.778290] rtk_btusb: HCI reset.
+[   16.793278] rtk_btusb: read_ver_rsp->lmp_subver = 0x34ce
+[   16.793287] rtk_btusb: read_ver_rsp->hci_rev = 0xdac8
+[   16.793289] rtk_btusb: patch_entry->lmp_sub = 0x8852
+[   16.793303] rtk_btusb: Rtk patch end 0
+[   16.793307] rtk_btusb: chip type value: 0x77
+[   16.793310] rtk_btusb: btusb_open set HCI UP RUNNING
+[   16.793331] rtk_btcoex: Open BTCOEX
+[   16.793334] rtk_btusb: btusb_open end
+[   16.795294] rtk_btusb: rtl_read_iso_handle_range: The len 1 of rp is too short
+[   16.809215] rtk_btcoex: rtk_vendor_cmd_to_fw: opcode 0xfc1b
+[   16.819292] rtk_btcoex: BTCOEX hci_rev 0xdac8
+[   16.819297] rtk_btcoex: BTCOEX lmp_subver 0x34ce
+[   16.845292] rtk_btusb: btusb_notify: hci0 evt 3
+[   16.916155] Mass Storage Function, version: 2009/09/11
+[   16.916162] LUN: removable file: (no medium)
+[   16.918707] using random self ethernet address
+[   16.923306] using random host ethernet address
+[   16.935622] rndis0: HOST MAC 1a:da:05:a7:b3:ec
+[   16.935626] rndis0: MAC 1a:da:05:a7:b3:ed
+[   16.935874] usb0: HOST MAC 1a:da:05:a7:b3:ee
+[   16.935876] usb0: MAC 1a:da:05:a7:b3:ef
+[   16.937083] tegra-xudc 3550000.xudc: EP 0 (type: ctrl, dir: out) enabled
+[   16.940729] l4tbr0: port 1(rndis0) entered blocking state
+[   16.940743] l4tbr0: port 1(rndis0) entered disabled state
+[   16.940902] device rndis0 entered promiscuous mode
+[   16.948713] l4tbr0: port 2(usb0) entered blocking state
+[   16.948726] l4tbr0: port 2(usb0) entered disabled state
+[   16.948976] device usb0 entered promiscuous mode
+[   17.353266] Generic FE-GE Realtek PHY r8169-8-100:00: attached PHY driver [Generic FE-GE Realtek PHY] (mii_bus:phy_addr=r8169-8-100:00, irq=IGNORE)
+[   17.557616] r8169 0008:01:00.0 eth0: Link is Down
+[   18.748770] pstore: Using crash dump compression: deflate
+[   18.748856] printk: console [ramoops-1] enabled
+[   18.748859] pstore: Registered ramoops as persistent store backend
+[   18.748861] ramoops: using 0x200000@0x468000000, ecc: 0
+[   18.773294] nvgpu: 17000000.ga10b                 tpc_pg_mask_store:1067 [INFO]  no value change, same mask already set
+[   18.899352] nvgpu: 17000000.ga10b                  gk20a_scale_init:539  [INFO]  enabled scaling for GPU
+
+[   19.097336] zram: Added device: zram0
+[   19.097572] zram: Added device: zram1
+[   19.097784] zram: Added device: zram2
+[   19.099455] zram: Added device: zram3
+[   19.100470] zram: Added device: zram4
+[   19.100714] zram: Added device: zram5
+[   19.101102] zram: Added device: zram6
+[   19.101790] zram: Added device: zram7
+[   19.126511] zram0: detected capacity change from 0 to 1008521216
+[   19.161433] Adding 984880k swap on /dev/zram0.  Priority:5 extents:1 across:984880k SS
+[   19.162870] zram1: detected capacity change from 0 to 1008521216
+[   19.193420] Adding 984880k swap on /dev/zram1.  Priority:5 extents:1 across:984880k SS
+[   19.194798] zram2: detected capacity change from 0 to 1008521216
+[   19.237253] Adding 984880k swap on /dev/zram2.  Priority:5 extents:1 across:984880k SS
+[   19.238673] zram3: detected capacity change from 0 to 1008521216
+[   19.273244] Adding 984880k swap on /dev/zram3.  Priority:5 extents:1 across:984880k SS
+[   19.274658] zram4: detected capacity change from 0 to 1008521216
+[   19.317224] Adding 984880k swap on /dev/zram4.  Priority:5 extents:1 across:984880k SS
+[   19.318776] zram5: detected capacity change from 0 to 1008521216
+[   19.345234] Adding 984880k swap on /dev/zram5.  Priority:5 extents:1 across:984880k SS
+[   19.346555] zram6: detected capacity change from 0 to 1008521216
+[   19.397259] Adding 984880k swap on /dev/zram6.  Priority:5 extents:1 across:984880k SS
+[   19.398975] zram7: detected capacity change from 0 to 1008521216
+[   19.437205] Adding 984880k swap on /dev/zram7.  Priority:5 extents:1 across:984880k SS
+[   19.656924] RTW: retriveFromFile openFile path:/lib/firmware/rtl8852bu/efuse.map Fail, ret:-2
+[   19.707177] RTW: RFE Type: 2
+[   19.707251] RTW: fsm: [FSM] rtw_fsm_init()
+[   19.707257] RTW: fsm: [rrm] rtw_fsm_register_fsm()
+[   19.707322] eric-tx CALL alloc_txring !!!!
+[   19.707325] RTW: eric-tx [alloc_txring] alloc_sz = 570, alloc_sz_txreq = 24576
+[   19.707622] RTW: can't get autopm:
+[   19.707635] RTW: rtw_macaddr_cfg mac addr:fc:23:cd:91:32:d7
+[   19.707637] RTW: bDriverStopped:False, bSurpriseRemoved:False, netif_up:0, hw_init_completed:0
+[   19.707646] RTW: init_link_mlme_default_rate_set: support CCK
+[   19.707647] RTW: init_link_mlme_default_rate_set: support OFDM
+[   19.707669] RTW: devobj_decide_init_chplan chplan:0x7f
+[   19.707671] RTW: devobj_decide_init_chplan chplan_6g:0x00
+[   19.707672] RTW: devobj_decide_init_chplan disable_sw_chplan:0
+[   19.707675] RTW: rtw_rfctl_decide_init_chplan chplan:0x7F
+[   19.707682] RTW: rtw_chset_apply_from_rtk_priv chplan:0x7F chplan_6g:0x00
+[   19.707688] RTW: band:5G ch52 is NO_IR DFS while beacon hint not allowed
+[   19.707689] RTW: band:5G ch56 is NO_IR DFS while beacon hint not allowed
+[   19.707690] RTW: band:5G ch60 is NO_IR DFS while beacon hint not allowed
+[   19.707691] RTW: band:5G ch64 is NO_IR DFS while beacon hint not allowed
+[   19.707692] RTW: band:5G ch100 is NO_IR DFS while beacon hint not allowed
+[   19.707693] RTW: band:5G ch104 is NO_IR DFS while beacon hint not allowed
+[   19.707694] RTW: band:5G ch108 is NO_IR DFS while beacon hint not allowed
+[   19.707695] RTW: band:5G ch112 is NO_IR DFS while beacon hint not allowed
+[   19.707696] RTW: band:5G ch116 is NO_IR DFS while beacon hint not allowed
+[   19.707697] RTW: band:5G ch120 is NO_IR DFS while beacon hint not allowed
+[   19.707698] RTW: band:5G ch124 is NO_IR DFS while beacon hint not allowed
+[   19.707699] RTW: band:5G ch128 is NO_IR DFS while beacon hint not allowed
+[   19.707700] RTW: band:5G ch132 is NO_IR DFS while beacon hint not allowed
+[   19.707701] RTW: band:5G ch136 is NO_IR DFS while beacon hint not allowed
+[   19.707702] RTW: band:5G ch140 is NO_IR DFS while beacon hint not allowed
+[   19.707703] RTW: band:5G ch144 is NO_IR DFS while beacon hint not allowed
+[   19.707704] RTW: rtw_rfctl_chset_apply_regulatory ch num:41
+[   19.707751] RTW: rtw_cfg80211_init_wiphy_band:rf_type=2
+[   19.707756] RTW: [HT] HAL Support LDPC = 0x03
+[   19.707757] RTW: [HT] HAL Support STBC = 0x03
+[   19.707765] RTW: [HT] HAL Support LDPC = 0x03
+[   19.707766] RTW: [HT] HAL Support STBC = 0x03
+[   19.707767] RTW: [VHT] Support LDPC = 0x03
+[   19.707768] RTW: [VHT] Support STBC = 0x03
+[   19.707770] RTW: [VHT] Support Beamformee
+[   19.707772] RTW: [VHT] Declare supporting RX LDPC
+[   19.707773] RTW: [VHT] Declare supporting SGI 80MHz
+[   19.707774] RTW: [VHT] Declare supporting TX STBC
+[   19.707775] RTW: [VHT] Declare supporting RX STBC = 1
+[   19.707776] RTW: [VHT] Declare supporting SU Beamformee
+[   19.707777] RTW: [VHT] Declare supporting VHT variant HT Control
+[   19.707778] RTW: [VHT] Declare supporting RX A-MPDU Length Exponent = 7
+[   19.707783] RTW: rtw_wiphy_alloc(phy0)
+[   19.707798] RTW: rtw_wdev_alloc(padapter=0000000034f8e355)
+[   19.707803] RTW: rtw_wiphy_register(phy0)
+[   19.707804] RTW: Register RTW cfg80211 vendor cmd(0x67) interface
+[   19.708293] RTW: rtw_ndev_init(wlan0) if1 mac_addr=fc:23:cd:91:32:d7
+[   19.708407] RTW: rtw_ndev_notifier_call(wlan0) state:17 -  
+[   19.708683] RTW: cfg80211_rtw_get_txpower
+[   19.708688] RTW: rtw_ndev_notifier_call(wlan0) state:5 -  
+[   19.708735] RTW: [HW-CAP] ic_name:rtl8852b
+[   19.708738] RTW: [HW-CAP] macid_num:32
+[   19.708741] RTW: [HW-CAP] sec_cap:0x01
+[   19.708742] RTW: [HW-CAP] sec_cam_ent_num:0
+[   19.708743] RTW: [HW-CAP] rfpath_num_2g:2
+[   19.708744] RTW: [HW-CAP] rfpath_num_5g:2
+[   19.708745] RTW: [HW-CAP] rf_reg_path_num:2
+[   19.708746] RTW: [HW-CAP] max_tx_cnt:2
+[   19.708747] RTW: [HW-CAP] band_cap:2G 5G 
+[   19.708752] RTW: [HW-CAP] bw_cap:20M 40M 80M 
+[   19.708759] RTW: [HW-CAP] proto_cap:b g n ac 
+[   19.708763] RTW: [HW-CAP] wl_func:P2P MIRACAST TDLS 
+[   19.708770] RTW: -rtw_dev_probe success
+[   19.709380] usbcore: registered new interface driver rtl8852bu
+[   19.709385] RTW: module init ret=0
+[   19.709546] RTW: cfg80211_rtw_get_txpower
+[   19.723223] RTW: cfg80211_rtw_get_txpower
+[   19.854998] Bridge firewalling registered
+[   19.865953] nvvrs_pseq 4-003c: CAUTION: interrupt status reg:0x10 set to 0x8
+[   19.865960] nvvrs_pseq 4-003c: Clearing interrupts
+[   19.878046] irq: IRQ317: trimming hierarchy from :pmc@c360000
+[   20.538923] hid-sensor-hub 0003:8086:0B3A.0001: No report with id 0xffffffff found
+[   20.689188] nvidia-modeset: Loading NVIDIA UNIX Open Kernel Mode Setting Driver for aarch64  35.3.1  Release Build  (buildbrain@mobile-u64-6289-d7000)  Sun Mar 19 08:09:35 PDT 2023
+[   20.758258] r8169 0008:01:00.0 eth0: Link is Up - 1Gbps/Full - flow control rx/tx
+[   20.758293] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[   20.913664] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x2080013f result 0x56:
+[   20.914469] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x2080017e result 0x56:
+[   20.917872] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x2080014a result 0x56:
+[   20.937530] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x731341 result 0xffff:
+[   20.937853] NVRM rpcRmApiControl_dce: NVRM_RPC_DCE: Failed RM ctrl call cmd:0x730190 result 0x56:
+[  108.603960] cgroup: cgroup: disabling cgroup2 socket matching due to net_prio or net_cls activation
+[  387.839249] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.165399] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.185034] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.204907] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.326503] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.854508] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.874159] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  388.893906] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.015129] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.034751] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.054396] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.074048] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.093797] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.215127] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.234775] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.254399] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.274064] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.294029] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.415766] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.435664] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.455397] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.475030] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  389.494753] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  562.825787] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  562.847287] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.172402] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.192124] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.821748] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.841405] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.861153] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  563.880908] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.002379] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.022001] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.041652] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.061274] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.080953] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.202378] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.222020] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.241753] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.261404] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.281163] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.402784] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.422551] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.442320] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.462032] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  564.481687] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.800178] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.820965] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.840913] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.860846] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.880679] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.900899] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  622.920790] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.024137] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.044646] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.064521] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.084270] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.105166] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.124890] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  674.144775] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.255747] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.275417] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.295156] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.314767] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.334440] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.354401] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.374530] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  729.394271] uvcvideo: Failed to query (GET_CUR) UVC control 1 on unit 3: -32 (exp. 1024).
+[  731.043027] hot-surface-alert cooling state: 0 -> 1
+[  745.597238] hot-surface-alert cooling state: 1 -> 0
