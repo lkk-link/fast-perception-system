@@ -15,30 +15,51 @@ from online_mapping import OnlineMapping
 from online_instances import OnlineInstances
 from paced_stream import LatestSlot, arrays_digest, receive_frames, validate
 from map_cube import DEFAULT_SIDE_CELLS, VOXEL_SIZE_M, camera_cube, side_cells
+from mc_amr import FULL
 from ros2_wire import MAX_MAP_PACKET, encode, send_packet
+from rolling_main_map import RollingMainMap, add_rolling_options
 from map_snapshot import snapshot
 from stream_map_output import query_snapshot
 
 from project_paths import ROOT, online_adapter_path
 
 
-def update(mapping, instances, worker, frame, refinement=None):
+def update(mapping, instances, worker, frame, refinement=None, *, rolling=None, cuda_marks=None):
+    def mark():
+        if cuda_marks is not None:
+            event = torch.cuda.Event(enable_timing=True)
+            event.record()
+            cuda_marks.append(event)
+    mark()
     started = time.perf_counter()
+    high_resolution = None
     if refinement is None:
+        mark()
         probability, valid, inference = worker.predict(frame)
     else:
         frame = refinement.prepare_frame(frame)
-        probability, valid, inference = refinement.predict_frame(worker, frame)
+        shape = refinement.resolution.select(mapping, frame)
+        mark()
+        probability, valid, inference = refinement.predict_frame(worker, frame, inference_shape=shape)
+        if refinement.resolution.policy != 'dense_480':
+            high_resolution = shape == FULL
         refinement.before_mapping(mapping)
+    mark()
     irsa_s = time.perf_counter()-started
-    stats = mapping.update(frame, probability, valid, instance_trace=True)
+    stats = mapping.update(frame, probability, valid, instance_trace=True, high_resolution=high_resolution)
+    mark()
     item = worker.instance_output
     started = time.perf_counter()
     projection = stats.pop('instance_projection')
     instances.update(frame, item['frame_instance_id'], item['segments'],
                      projection, descriptors=item['descriptors'])
+    mark()
+    if rolling is not None:
+        stats['evicted_blocks'] = rolling.advance(mapping, instances, frame.T_map_camera[:3, 3],
+                                                   refinement.overlay if refinement is not None else None)
     if refinement is not None:
         refinement.advance(frame, mapping, instances, projection)
+    mark()
     torch.cuda.synchronize()
     return stats, inference, irsa_s, time.perf_counter()-started
 
@@ -46,15 +67,18 @@ def update(mapping, instances, worker, frame, refinement=None):
 def add_local_defaults(add_options):
     parser = argparse.ArgumentParser(add_help=False)
     add_options(parser)
+    # Both profile readers validate keys against these defaults. Older profiles used the fine TSDF.
+    parser.set_defaults(fine_geometry=True)
     return parser.parse_args([])
 
 
 def run(args):
     output = args.run
+    rolling = RollingMainMap(args.main_keep_radius_m, args.publish_side_cells) if args.rolling_main_map else None
     mapping = OnlineMapping(cache_adapter_path=online_adapter_path(),
                             local_adaptation=True)
     if mapping.voxel_size != VOXEL_SIZE_M:
-        raise ValueError('G1 cube publishing requires the 5 cm base map')
+        raise ValueError(f'G1 cube publishing requires a {VOXEL_SIZE_M:g} m base voxel size')
     instances = OnlineInstances(mapping.state, measured_shape=True)
     refinement = None
     worker, receiver, connection = None, None, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -92,7 +116,7 @@ def run(args):
             if not args.skip_input_audit:
                 np.savez(output/'input_received'/f'{int(frame.frame_id):06d}.npz', **values,
                          frame_id=frame.frame_id, timestamp_ns=np.int64(frame.timestamp_ns))
-            stats, inference, irsa_s, instance_s = update(mapping, instances, worker, frame, refinement)
+            stats, inference, irsa_s, instance_s = update(mapping, instances, worker, frame, refinement, rolling=rolling)
             committed = time.perf_counter_ns()
             lower, keys = camera_cube(frame.T_map_camera[:3, 3], args.publish_side_cells)
             arrays = query_snapshot(mapping, instances, keys, cube=(lower, args.publish_side_cells))
@@ -112,6 +136,7 @@ def run(args):
             if refinement is not None and index < args.frames - 1:
                 refinement.submit(frame, mapping, instances)
             rows.append(dict(source_index=index, source_timestamp_ns=frame.timestamp_ns,
+                             inference_shape=inference['inference_shape'],
                              frame_arrays_sha256=input_sha, input_binding_sha256=inference['input_sha256'],
                              map_arrays_sha256=arrays_digest(arrays), map_version=version,
                              begin_ns=begin, committed_ns=committed,
@@ -143,11 +168,17 @@ def run(args):
         (output/'processed.jsonl').write_text(''.join(json.dumps(row)+'\n' for row in rows))
         if refinement is not None:
             (output/'local_refinement_events.json').write_text(json.dumps(refinement.events, indent=2))
+            cleared = refinement.fine.cleared_blocks if refinement.fine is not None else 0
             result['local_refinement'] = {'revision': refinement.revision, 'attempts': refinement.attempts,
-                                          'fine_blocks_cleared': refinement.fine.cleared_blocks,
+                                          'resolution_policy': refinement.resolution.policy,
+                                          'high_frames': refinement.resolution.high_frames,
+                                          'fine_blocks_cleared': cleared,
                                           'recycled_feature_blocks': refinement.recycled_feature_blocks,
                                           'frozen_startup_objects': refinement.frozen_startup_objects}
         result['retained_rgbd_audit'] = not args.skip_input_audit
+        if rolling is not None:
+            result['rolling_main_map'] = dict(keep_radius_m=rolling.radius_m,
+                evicted_blocks=rolling.evicted_blocks, native_cleared_blocks=rolling.native_cleared_blocks)
         (output/'result.json').write_text(json.dumps(result, indent=2))
     finally:
         slot.close()
@@ -161,12 +192,14 @@ def run(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
+    add_rolling_options(parser)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--frames', type=int, required=True)
     parser.add_argument('--local-profile', type=Path)
     parser.add_argument('--skip-input-audit', action='store_true')
     parser.add_argument('--publish-side-m', type=side_cells, dest='publish_side_cells', metavar='METERS',
-                        default=DEFAULT_SIDE_CELLS, help='Map cube side in meters, 2–5 in 0.05 m steps (default: 3)')
+                        default=DEFAULT_SIDE_CELLS,
+                        help=f'Map cube side in meters, 2–5 in {VOXEL_SIZE_M:g} m steps (default: 3)')
     args = parser.parse_args()
     if not args.run.resolve().is_relative_to(ROOT/'runs') or not args.run.is_dir() or args.frames < 1:
         parser.error('Use a fresh personal run and a positive frame count')

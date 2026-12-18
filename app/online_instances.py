@@ -48,24 +48,27 @@ def _shape_match(source, target, threshold):
 
 
 class OnlineInstances:
-    def __init__(self, semantic_state, config=None, *, measured_shape=False):
+    def __init__(self, semantic_state, config=None, *, measured_shape=False, bounded_reid=False):
         self.semantic_state, self.device = semantic_state, semantic_state.device
         self.measured_shape = bool(measured_shape)
+        self.bounded_reid = bool(bounded_reid)
         self.config = dict(min_voxels=12, confirm_observations=3,
             reid_confirm_observations=2,
             direct_min_probability=.15, direct_margin=.08,
             appearance_veto=.35, reid_similarity=.90, reid_margin=.06,
             shape_threshold_m=.075, shape_min_support=.8, max_shape_points=128,
-            max_reid_candidates=8, evidence_rescale_at=4096.)
+            max_reid_candidates=8, evidence_rescale_at=4096.,
+            reid_cache_frames=4, reid_cache_size=128)
         self.config.update(config or {})
         if set(self.config) != {'min_voxels', 'confirm_observations', 'reid_confirm_observations', 'direct_min_probability',
                 'direct_margin', 'appearance_veto', 'reid_similarity', 'reid_margin',
                 'shape_threshold_m', 'shape_min_support', 'max_shape_points',
-                'max_reid_candidates', 'evidence_rescale_at'}:
+                'max_reid_candidates', 'evidence_rescale_at', 'reid_cache_frames', 'reid_cache_size'}:
             raise ValueError('Unknown instance configuration')
         if any(not math.isfinite(float(x)) or x <= 0 for x in self.config.values()):
             raise ValueError('Instance parameters must be finite and positive')
-        for name in ['min_voxels', 'confirm_observations', 'reid_confirm_observations', 'max_shape_points', 'max_reid_candidates']:
+        for name in ['min_voxels', 'confirm_observations', 'reid_confirm_observations', 'max_shape_points',
+                     'max_reid_candidates', 'reid_cache_frames', 'reid_cache_size']:
             if isinstance(self.config[name], bool) or int(self.config[name]) != self.config[name]:
                 raise ValueError('Instance count parameters must be integers: '+name)
         self.candidate_ids = torch.zeros((0, 3), dtype=torch.int64, device=self.device)
@@ -73,7 +76,11 @@ class OnlineInstances:
         self.other_count = torch.zeros(0, dtype=torch.float32, device=self.device)
         self.objects, self.next_id = {}, 1
         self._step, self.pending_reidentifications = 0, {}
-        self._support = torch.zeros(16, dtype=torch.int64, device=self.device)
+        # IDs are monotonic labels, never array offsets. Count all three
+        # candidates, including runners-up that may later become the winner.
+        self._support = {}
+        self._missing_steps = {}
+        self._vote_weights = None
         self._last_timestamp_ns, self._last_frame_id = None, None
         self._grow()
 
@@ -88,15 +95,60 @@ class OnlineInstances:
                                 dtype=dtype, device=self.device)
             value[:len(old)] = old; setattr(self, name, value)
 
-    def _grow_objects(self, identifier):
-        if identifier < len(self._support): return
-        value = torch.zeros(max(identifier+1, len(self._support)*2), dtype=torch.int64, device=self.device)
-        value[:len(self._support)] = self._support; self._support = value
-
     def _support_delta(self, before, after):
-        old = before[before > 0]; new = after[after > 0]
-        if len(old): self._support[:int(old.max())+1] -= torch.bincount(old, minlength=int(old.max())+1)
-        if len(new): self._support[:int(new.max())+1] += torch.bincount(new, minlength=int(new.max())+1)
+        if before.shape == after.shape:
+            changed = before != after
+            before, after = before[changed], after[changed]
+        # Eviction and checkpoint loading can include many empty blocks. Do
+        # not sort their empty candidate slots as if zero were an identity.
+        old, new = before[before > 0], after[after > 0]
+        if not (old.numel() or new.numel()):
+            return
+        ids, inverse = torch.unique(torch.cat((old, new)), return_inverse=True)
+        signs = torch.ones_like(inverse)
+        signs[:len(old)] = -1
+        delta = torch.zeros_like(ids).scatter_add_(0, inverse, signs)
+        for identifier, change in torch.stack((ids, delta), 1).tolist():
+            if not change:
+                continue
+            n = self._support.get(identifier, 0) + change
+            if n < 0:
+                raise RuntimeError('Inconsistent instance support')
+            if n:
+                self._support[identifier] = n
+            else:
+                del self._support[identifier]
+
+    def _prune_missing(self, timestamp_ns):
+        """Track lost support in both modes. Full maps retain IDs for later recovery."""
+        for identifier, obj in self.objects.items():
+            if identifier in self._support:
+                self._missing_steps.pop(identifier, None)
+            elif identifier not in self._missing_steps:
+                self._missing_steps[identifier] = self._step
+                obj['status'] = 'missing'
+                if obj['missing_since_ns'] is None:
+                    obj['missing_since_ns'] = timestamp_ns
+        if not self.bounded_reid:
+            return
+        pending = self.pending_reidentifications
+        # Count the frame on which support vanished. A pending second
+        # observation can complete just beyond that window.
+        recent = [i for i, step in self._missing_steps.items()
+                  if self._step - step < self.config['reid_cache_frames'] or i in pending]
+        recent.sort(key=lambda i: (i in pending, self._missing_steps[i], i), reverse=True)
+        for i in self._missing_steps.keys() - set(recent[:int(self.config['reid_cache_size'])]):
+            del self.objects[i], self._missing_steps[i]
+            pending.pop(i, None)
+
+    def published_ids(self, winners):
+        stable = sorted(i for i, obj in self.objects.items()
+                        if obj['confirmed'] and obj['status'] != 'missing')
+        if not stable:
+            return torch.zeros_like(winners)
+        ids = torch.tensor(stable, dtype=torch.int64, device=self.device)
+        index = torch.searchsorted(ids, winners).clamp_max_(len(ids)-1)
+        return torch.where(ids[index] == winners, winners, 0)
 
     def _clear(self, keys):
         ids, known = self.semantic_state.addresses(keys)
@@ -104,7 +156,6 @@ class OnlineInstances:
         previous = self.candidate_ids[ids].clone()
         self._support_delta(previous, previous[:0])
         self.candidate_ids[ids] = 0; self.candidate_counts[ids] = 0; self.other_count[ids] = 0
-        return previous[previous > 0].unique().cpu().tolist()
 
     def _write(self, slots, global_ids):
         before = self.candidate_ids[slots].clone()
@@ -119,7 +170,11 @@ class OnlineInstances:
         other[replace] += counts[row[replace], column[replace]]
         counts[row[~existing], column[~existing]] = 0
         labels[row, column] = global_ids
-        counts[row, column] += 1
+        if self._vote_weights is None:
+            counts[row, column] += 1
+        else:
+            ordered_slots, weights = self._vote_weights
+            counts[row, column] += weights[torch.searchsorted(ordered_slots, slots)]
         rescale = counts.sum(1)+other > self.config['evidence_rescale_at']
         counts[rescale] *= .5; other[rescale] *= .5
         self.candidate_ids[slots], self.candidate_counts[slots], self.other_count[slots] = labels, counts, other
@@ -200,6 +255,8 @@ class OnlineInstances:
 
     @torch.no_grad()
     def update(self, frame, frame_instances, segments, projection, descriptors=None, audit=False):
+        if torch.is_autocast_enabled('cuda') or torch.is_autocast_enabled('cpu'):
+            raise RuntimeError('OnlineInstances requires FP32 with autocast disabled')
         if (self._last_timestamp_ns is not None and frame.timestamp_ns <= self._last_timestamp_ns
                 or frame.frame_id == self._last_frame_id):
             raise ValueError('Instance frames require increasing timestamps and distinct IDs')
@@ -227,14 +284,17 @@ class OnlineInstances:
             raise ValueError('Expected unique voxel keys and matching finite FP32 anchors')
         slots, exists = self.semantic_state.addresses(keys)
         if not exists.all(): raise ValueError('Instance projection must refer to allocated semantic blocks')
+        weights = projection.get('weights')
+        if weights is not None:
+            weights = torch.as_tensor(weights, device=self.device)
+            if (weights.shape != (len(keys),) or weights.dtype != torch.float32
+                    or not torch.isfinite(weights).all() or (weights <= 0).any()):
+                raise ValueError('Expected a finite positive FP32 weight per projected voxel')
         self._step += 1
         self._grow()
         changed = torch.unique(torch.cat((cleared, resets)), dim=0)
-        changed_objects = self._clear(changed)
-        for identifier in changed_objects:
-            if int(self._support[identifier]) == 0:
-                self.objects[identifier]['status'] = 'missing'
-                self.objects[identifier]['missing_since_ns'] = int(frame.timestamp_ns)
+        self._clear(changed)
+        self._prune_missing(int(frame.timestamp_ns))
         for obj in self.objects.values():
             if obj['status'] in ('active', 'tentative'): obj['status'] = 'unobserved'
 
@@ -257,6 +317,7 @@ class OnlineInstances:
         local_ids = torch.zeros(len(keys), dtype=torch.int64, device=self.device)
         local_ids[inside] = mask[xy[inside, 1], xy[inside, 0]].long()
         observations, pending = [], []
+        evidence, claims = [], {}
         for local_id in sorted(present):
             selected = torch.nonzero(local_ids == local_id, as_tuple=True)[0]
             points = (self._measured_points(frame, mask, local_id, depth, shape_reliable, K, pose)
@@ -267,13 +328,17 @@ class OnlineInstances:
                 continue
             labels, counts = self.candidate_ids[slots[selected]], self.candidate_counts[slots[selected]]
             total = counts.sum(1)+self.other_count[slots[selected]]
-            score = torch.zeros(self.next_id, device=self.device)
-            if labels.numel():
-                score.scatter_add_(0, labels.reshape(-1), (counts/total[:, None].clamp_min(1)).reshape(-1))
-            score[0] = 0; score /= len(selected)
-            top = torch.topk(score, min(2, len(score)))
-            best = int(top.indices[0]) if len(score) > 1 else 0
-            first = float(top.values[0]); second = float(top.values[1]) if len(top.values) > 1 else 0.
+            # Compact this mask's vote table. The zero sentinel also provides
+            # an exact zero runner-up for a single supported identity.
+            voters, inverse = torch.unique(labels.reshape(-1), sorted=True, return_inverse=True)
+            score = counts.new_zeros(len(voters)+1)
+            score.scatter_add_(0, inverse, (counts/total[:, None].clamp_min(1)).reshape(-1))
+            voters = torch.cat((voters, voters.new_zeros(1)))
+            score.masked_fill_(voters == 0, 0)
+            top = torch.topk(score, 2)
+            best = int(voters[top.indices[0]])
+            probabilities = top.values/len(selected)
+            first = float(probabilities[0]); second = float(probabilities[1]) if len(probabilities) > 1 else 0.
             descriptor = descriptors.get(local_id)
             reason = 'new_unmapped_surface'
             if first >= self.config['direct_min_probability']:
@@ -289,14 +354,42 @@ class OnlineInstances:
                         best, reason = -1, 'appearance_conflict_on_occupied_surface'
                     else: reason = 'voxel_probability_association'
             elif first > 0:
-                best, reason = -1, 'weak_geometry_evidence'
+                best, reason = self._weak_association(best, top.values, labels, descriptor, records[local_id])
             else: best = 0
+            # Before division by len(selected), score already holds M(l,g) for every ID.
+            evidence.append((voters[:-1], score))
+            if best > 0:
+                claims.setdefault(best, []).append(len(observations))
             observations.append(dict(local_id=local_id, selected=selected, points=points,
                 descriptor=descriptor, global_id=best, reason=reason, score=first))
 
+        # Gate only competing forward matches, using all valid masks for the reverse vote.
+        contested = [g for g, rows in claims.items() if len(rows) > 1]
+        if contested:
+            targets = torch.tensor(contested, dtype=torch.int64, device=self.device)
+            columns = []
+            for voters, score in evidence:
+                index = torch.searchsorted(voters, targets)
+                hit = voters[index.clamp_max(len(voters)-1)] == targets
+                columns.append(torch.where(hit, score[index], 0))
+            columns = torch.stack(columns)
+            strongest, winners = columns.max(0)
+            winners = winners.masked_fill(strongest / columns.sum(0) < .60, -1)
+            for g, winner in zip(contested, winners.tolist()):
+                for row in claims[g]:
+                    if row != winner:
+                        observations[row].update(global_id=-1, reason='reverse_geometry_conflict')
+
         associations, used, created, recovered = pending, set(), [], []
+        # Both direct and batched writes use slots in association order. Keep
+        # only this frame's mapping from projection slots to vote weights.
+        self._vote_weights = None
+        if weights is not None:
+            ordered_slots, order = slots.sort()
+            self._vote_weights = ordered_slots, weights[order]
+        audit_weights = []
         written_keys, written_ids, rescaled_keys = [], [], []
-        # Strongest observation claims an old ID first; a second mask is kept pending.
+        # Preserve the original order for recovery and new IDs.
         for item in sorted(observations, key=lambda x: (-x['score'], x['local_id'])):
             identifier, reason = item['global_id'], item['reason']
             if identifier in used:
@@ -308,11 +401,11 @@ class OnlineInstances:
                 if not self._confirm_reidentification(identifier, item['points'], item['descriptor']):
                     identifier, reason = -1, 'pending_reidentification_confirmation'
             if identifier == 0:
-                identifier = self.next_id; self.next_id += 1; self._grow_objects(identifier)
+                identifier = self.next_id; self.next_id += 1
                 self.objects[identifier] = dict(global_id=identifier, status='tentative',
                     first_seen_ns=int(frame.timestamp_ns), last_seen_ns=int(frame.timestamp_ns),
                     observations=0, confirmation_streak=0, last_observed_step=-1, confirmed=False,
-                    class_counts={}, descriptor=[], points_world=[], missing_since_ns=None)
+                    class_counts={}, confidence=1e-6, descriptor=[], points_world=[], missing_since_ns=None)
                 created.append(identifier)
             if identifier > 0:
                 if reason == 'appearance_and_shape_reidentified': recovered.append(identifier)
@@ -327,11 +420,15 @@ class OnlineInstances:
                 obj['missing_since_ns'] = None
                 class_id = str(int(records[item['local_id']].get('dataset_label', 0)))
                 obj['class_counts'][class_id] = obj['class_counts'].get(class_id, 0)+1
+                majority_votes = max(obj['class_counts'].values(), default=0)
+                obj['confidence'] = float(min(1.0, max(1e-6, majority_votes/(obj['observations']+3.0))))
                 if item['descriptor'] is not None:
                     old = np.asarray(obj['descriptor'], np.float32)
                     mixed = item['descriptor'] if not old.size else .9*old+.1*item['descriptor']
                     obj['descriptor'] = _unit(mixed).tolist()
                 obj['points_world'] = item['points'].tolist()
+                if audit and weights is not None:
+                    audit_weights.append(weights[item['selected']])
                 chosen = item['selected']; ids = torch.full((len(chosen),), identifier, dtype=torch.int64, device=self.device)
                 rescaled = self._write(slots[chosen], ids)
                 written_keys.append(keys[chosen]); written_ids.append(ids); rescaled_keys.append(keys[chosen][rescaled])
@@ -339,8 +436,11 @@ class OnlineInstances:
                 confirmed=bool(identifier > 0 and self.objects[identifier]['confirmed']),
                 reason=reason, geometry_probability=item['score']))
         # Bound proposal memory by objects, retaining only the immediately preceding attempt.
+        self._vote_weights = None
         self.pending_reidentifications = {k: v for k, v in self.pending_reidentifications.items()
                                           if v['step'] == self._step}
+        # A top-three replacement can remove the last vote even without a clear.
+        self._prune_missing(int(frame.timestamp_ns))
         self._last_timestamp_ns, self._last_frame_id = int(frame.timestamp_ns), frame.frame_id
         result = dict(associations=sorted(associations, key=lambda x: x['local_id']), created_ids=created,
             reidentified_ids=recovered, cleared_voxels=len(changed), objects=len(self.objects), next_id=self.next_id,
@@ -352,10 +452,32 @@ class OnlineInstances:
             assigned = torch.cat(written_keys) if written_keys else keys[:0]
             ids = torch.cat(written_ids) if written_ids else torch.empty(0, dtype=torch.int64, device=self.device)
             result['audit'] = dict(assigned_voxel_indices=assigned.clone(), assigned_global_ids=ids.clone(),
-                assigned_weights=torch.ones(len(ids), device=self.device), cleared_voxel_indices=cleared.clone(),
+                assigned_weights=torch.cat(audit_weights) if audit_weights else torch.ones(len(ids), device=self.device),
+                cleared_voxel_indices=cleared.clone(),
                 reset_voxel_indices=resets.clone(), renormalized_voxel_indices=(torch.cat(rescaled_keys)
                     if rescaled_keys else keys[:0]).clone())
         return result
+
+    def _weak_association(self, best, votes, labels, descriptor, record):
+        pending = -1, 'weak_geometry_evidence'
+        obj = self.objects[best]
+        if obj['status'] == 'missing' or descriptor is None or not obj['descriptor']:
+            return pending
+        label = int(record.get('dataset_label') or 0)
+        counts = obj['class_counts']
+        if label <= 0 or 2*counts.get(str(label), 0) <= sum(counts.values()):
+            return pending
+        # Empty rows contribute zero to every ID. Normalize the original votes
+        # on the same supported rows, keeping full-view scores for frame arbitration.
+        supported = labels.any(1).sum().view(1)
+        first, second, n = torch.cat((votes, supported)).tolist()
+        if (n < 12 or first/n < self.config['direct_min_probability']
+                or (first-second)/n < self.config['direct_margin']):
+            return pending
+        old = _unit(obj['descriptor'])
+        if old is not None and old @ descriptor >= max(.70, self.config['appearance_veto']):
+            return best, 'weak_geometry_appearance_association'
+        return pending
 
     def _voxel_keys(self, ids):
         return self.semantic_state._gpu_block_keys[ids//512]*8+self.semantic_state._local[ids % 512]
@@ -369,11 +491,9 @@ class OnlineInstances:
         weight, column = counts.max(1)
         winners = labels.gather(1, column[:, None])[:, 0]
         winners = torch.where(weight > other, winners, 0)
-        stable = torch.zeros(self.next_id, dtype=torch.bool, device=self.device)
-        stable[[k for k, obj in self.objects.items() if obj['confirmed'] and obj['status'] != 'missing']] = True
         values = dict(voxel_indices=self._voxel_keys(rows), candidate_ids=labels,
             candidate_counts=counts, other_count=other, candidate_instance_id=winners,
-            instance_id=torch.where(stable[winners], winners, 0),
+            instance_id=self.published_ids(winners),
             probability=weight/(counts.sum(1)+other).clamp_min(1))
         output = {k: v.cpu().numpy().copy() for k, v in values.items()}
         order = np.lexsort(output['voxel_indices'].T[::-1])
@@ -391,10 +511,12 @@ class OnlineInstances:
             other_count=self.other_count[:used].cpu().numpy().copy(),
             catalog_json=np.asarray(json.dumps(self.objects, sort_keys=True)), next_id=np.int64(self.next_id),
             config_json=np.asarray(json.dumps(self.config, sort_keys=True)),
+            missing_steps_json=np.asarray(json.dumps(self._missing_steps)),
             step=np.int64(self._step), pending_reidentifications_json=np.asarray(json.dumps(self.pending_reidentifications)),
             last_timestamp_ns=np.int64(-1 if self._last_timestamp_ns is None else self._last_timestamp_ns),
             last_frame_id=np.asarray(self._last_frame_id or ''))
         if self.measured_shape: result['measured_shape'] = np.bool_(True)
+        if self.bounded_reid: result['bounded_reid'] = np.bool_(True)
         return result
 
     @classmethod
@@ -403,9 +525,11 @@ class OnlineInstances:
         blocks = np.asarray(data['block_indices'])
         np.testing.assert_array_equal(blocks, np.asarray(semantic_state.block_keys).reshape(-1, 3))
         result = cls(semantic_state, json.loads(str(np.asarray(data['config_json']).item())),
-            measured_shape=bool(np.asarray(data['measured_shape']).item()) if 'measured_shape' in data else False)
-        result.next_id = int(np.asarray(data['next_id']).item()); result._grow_objects(result.next_id)
-        if result.next_id < 1: raise ValueError('Invalid next instance ID')
+            measured_shape=bool(np.asarray(data['measured_shape']).item()) if 'measured_shape' in data else False,
+            bounded_reid=bool(np.asarray(data['bounded_reid']).item()) if 'bounded_reid' in data else False)
+        result.next_id = int(np.asarray(data['next_id']).item())
+        if not 1 <= result.next_id <= torch.iinfo(torch.int64).max:
+            raise ValueError('Invalid next instance ID')
         result.objects = {int(k): v for k, v in json.loads(str(np.asarray(data['catalog_json']).item())).items()}
         result._step = int(np.asarray(data['step']).item())
         result.pending_reidentifications = {int(k): v for k, v in json.loads(
@@ -419,7 +543,8 @@ class OnlineInstances:
             getattr(result, name)[:used] = torch.as_tensor(value, device=result.device)
         labels = result.candidate_ids[:used]
         if labels.numel() and int(labels.max()) >= result.next_id: raise ValueError('Instance checkpoint has unknown ID')
-        if set(result.objects) != set(range(1, result.next_id)): raise ValueError('Instance ID history is not contiguous')
+        if any(not 0 < i < result.next_id for i in result.objects):
+            raise ValueError('Invalid catalog ID')
         counts = result.candidate_counts[:used]
         if ((labels == 0) != (counts == 0)).any(): raise ValueError('Candidate ID/count validity differs')
         if any(((labels[:, a] == labels[:, b]) & (labels[:, a] > 0)).any()
@@ -433,7 +558,17 @@ class OnlineInstances:
                 raise ValueError('Invalid instance surface sample')
             if obj['descriptor']: _unit(obj['descriptor'])
         result._support_delta(labels[:0], labels)
+        if not (result._support.keys() | result.pending_reidentifications.keys()) <= result.objects.keys():
+            raise ValueError('Unknown instance ID in checkpoint')
         stamp = int(np.asarray(data['last_timestamp_ns']).item())
+        if 'missing_steps_json' in data:
+            result._missing_steps = {int(k): v for k, v in json.loads(
+                str(np.asarray(data['missing_steps_json']).item())).items()}
+            if (result._missing_steps.keys() != result.objects.keys() - result._support.keys()
+                    or any(type(v) is not int or not 0 <= v <= result._step
+                           for v in result._missing_steps.values())):
+                raise ValueError('Invalid missing instance history')
+        result._prune_missing(stamp)
         result._last_timestamp_ns = None if stamp < 0 else stamp
         result._last_frame_id = str(np.asarray(data['last_frame_id']).item()) or None
         return result
@@ -494,10 +629,60 @@ def check(device='cpu'):
     row = mapping.update(frame, mask, segment, shifted_trace, {7: [1., 0.]})
     assert row['associations'][0]['global_id'] == 1 and row['reidentified_ids'] == [1]
     assert (mapping.export()['instance_id'] == 1).all() and mapping.next_id == 3
+
+    # Seed opposite ends of the surface. Only the first ID has an appearance.
+    weak = OnlineInstances(state)
+
+    def observe(tick, rows, label=5, vector=(1., 0.)):
+        frame = SimpleNamespace(frame_id=str(tick), timestamp_ns=tick, depth_m=depth,
+                                K=K, T_map_camera=np.eye(4, dtype=np.float32))
+        view = dict(trace, voxel_indices=keys[rows], surface_anchor_world=anchors[rows])
+        return weak.update(frame, mask, [dict(segment[0], dataset_label=label)], view,
+                           {7: vector} if vector is not None else {})
+
+    def expect_pending(tick, rows, **kwargs):
+        row = observe(tick, rows, **kwargs)
+        assert row['associations'][0]['reason'] == 'weak_geometry_evidence', row['associations']
+        assert row['updated_voxels'] == 0 and not row['created_ids']
+
+    observe(1, slice(12))
+    observe(2, slice(-12, None), vector=None)
+    expanded = slice(None, -12)
+    expect_pending(3, expanded, label=6)
+    expect_pending(4, expanded, vector=(.6, .8))
+    expect_pending(5, expanded, vector=None)
+    expect_pending(6, slice(12, None))  # The second ID has no descriptor.
+    expect_pending(7, slice(None, -1))  # 12 vs 11, still too close on supported rows.
+    weak.objects[1]['status'] = 'missing'  # Stale votes must not revive a missing ID.
+    expect_pending(8, expanded)
+    weak.objects[1]['status'] = 'unobserved'
+    observe(9, slice(12), label=6)
+    expect_pending(10, expanded)  # Tied class history.
+    observe(11, slice(12))
+    expect_pending(12, slice(1, -12))  # Only 11 supported voxels.
+    expect_pending(13, slice(None))  # Tied geometry.
+    # 12 vs 6: the lead is 6/114 over the entire view, but 6/18 on known surface.
+    row = observe(14, slice(None, -6))
+    match = row['associations'][0]
+    assert match['global_id'] == 1 and match['reason'] == 'weak_geometry_appearance_association'
+    assert 0 < match['geometry_probability'] < weak.config['direct_min_probability']
+    assert weak.objects[1]['confidence'] == 3/7
+    # On the next frame only the newly seen surface remains.
+    row = observe(15, slice(12, -12))
+    assert row['associations'][0]['global_id'] == 1 and row['associations'][0]['geometry_probability'] == 1.
+
+    # Exactly 12 supported voxels, each with half a vote after other evidence.
+    weak = OnlineInstances(state)
+    observe(1, slice(12))
+    slots, _ = state.addresses(keys[:12])
+    weak.other_count[slots] = 1.
+    match = observe(2, slice(None))['associations'][0]
+    assert match['global_id'] == 1 and math.isclose(match['geometry_probability'], 6/len(keys), rel_tol=1e-6)
     return dict(passed=True, device=device, checks=['stable_ID', 'unseen_not_removed',
         'checkpoint_exact', 'geometry_clears_support', 'replacement_gets_new_ID',
         'tentative_not_published', 'moved_reidentification_two_frame_confirmation',
-        'pending_reidentification_survives_checkpoint'])
+        'pending_reidentification_survives_checkpoint', 'weak_geometry_guards',
+        'weak_geometry_supported_margin', 'weak_geometry_new_surface_keeps_ID'])
 
 
 if __name__ == '__main__':

@@ -1,0 +1,18 @@
+{
+  "verified_base": "T159-N5.zip: 76 files match n5_verified_inputs.json",
+  "functional_changes": [
+    "app/irsa_frame.py",
+    "deploy/g1/app/bench_onboard_orin.py",
+    "deploy/g1/app/orin_worker.py",
+    "deploy/g1/app/run_sim_mapping.py",
+    "deploy/g1/g1_rgbd_adapter.py",
+    "deploy/g1/run_workstation.sh"
+  ],
+  "line_endings_only": [
+    "app/online_instances.py",
+    "deploy/g1/profile.json",
+    "deploy/g1/refinement/local_runtime.py",
+    "deploy/g1/refinement/refinement_options.py"
+  ],
+  "jetson_d555_hardware_verified": false
+}

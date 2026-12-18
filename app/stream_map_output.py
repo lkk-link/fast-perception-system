@@ -1,9 +1,8 @@
 """Read-only, self-contained fixed-ROI query snapshots; call only on the GPU owner after commit."""
-from pathlib import Path
-
+from map_cube import CubeKeys
 from project_paths import ROOT
+from surface_completion import address_query, complete_snapshot
 
-import numpy as np
 import torch
 
 _LIBRARY = ROOT/'native_stream_adapter/libfast_perception_stream.so'
@@ -17,6 +16,29 @@ def load_query_library(path=_LIBRARY):
         _loaded = True
 
 
+def _cube_buffers(mapping, grid):
+    # One size per map owner. Only the three int64 origin coordinates cross
+    # the input boundary. Do integer addition before conversion to FP32.
+    cache = getattr(mapping, '_cube_cache', None)
+    if cache is None or cache[0] != grid.count:
+        axis = torch.arange(grid.count, device=mapping.device)
+        relative = torch.cartesian_prod(axis, axis, axis).contiguous()
+        keys = torch.empty_like(relative)
+        positions = torch.empty_like(relative, dtype=torch.float32)
+        mapping._cube_cache = (grid.count, relative, keys, positions)
+    else:
+        _, relative, keys, positions = cache
+    torch.add(relative, torch.tensor(grid.lower, device=mapping.device), out=keys)
+    positions.copy_(keys).add_(.5).mul_(mapping.voxel_size)
+    return keys, positions
+
+
+def _query_occupancy(mapping, positions):
+    load_query_library()
+    torch.cuda.current_stream(mapping.device).synchronize()
+    return torch.ops.fast_perception_stream.query_occupancy(mapping.mapper.get_c_mapper(), positions, 1)
+
+
 @torch.no_grad()
 def query_snapshot(mapping, instances, voxel_keys, *, cube=None):
     """Return independent NumPy arrays. Unknown remains explicit and never means free.
@@ -25,29 +47,27 @@ def query_snapshot(mapping, instances, voxel_keys, *, cube=None):
     attaches the committed frame ID/source timestamp/version to the whole packet.
     If cube=(lower, count) is supplied, keys must be in dense x/y/z order.
     """
-    load_query_library()
-    keys = torch.as_tensor(voxel_keys, device=mapping.device)
-    if keys.dtype != torch.int64 or keys.ndim != 2 or keys.shape[1] != 3:
-        raise ValueError('Expected Nx3 int64 world voxel keys')
     if instances is not None and (instances._last_frame_id != mapping._last_frame_id or
                                   instances._last_timestamp_ns != mapping._last_timestamp_ns):
         raise RuntimeError('Publish only after geometry, semantics and instances commit the same frame')
-    positions = ((keys.float()+.5)*mapping.voxel_size).contiguous()
-    torch.cuda.synchronize(mapping.device)
-    occupancy = torch.ops.fast_perception_stream.query_occupancy(mapping.mapper.get_c_mapper(), positions, 1)
+    if isinstance(voxel_keys, CubeKeys):
+        if cube is not None and (tuple(cube[0]), cube[1]) != (voxel_keys.lower, voxel_keys.count):
+            raise ValueError('Cube bounds differ from requested keys')
+        cube = voxel_keys.lower, voxel_keys.count
+        keys, positions = _cube_buffers(mapping, voxel_keys)
+    else:
+        keys = torch.as_tensor(voxel_keys, device=mapping.device)
+        if keys.dtype != torch.int64 or keys.ndim != 2 or keys.shape[1] != 3:
+            raise ValueError('Expected Nx3 int64 world voxel keys')
+        positions = ((keys.float()+.5)*mapping.voxel_size).contiguous()
+    occupancy = _query_occupancy(mapping, positions)
     odds, allocated = occupancy[:, 0], occupancy[:, 1] > 0
     known = allocated & (odds != 0)
     state = torch.zeros(len(keys), dtype=torch.uint8, device=mapping.device)
     state[known & (odds < 0)] = 1
     state[known & (odds > 0)] = 2
     source = mapping.state
-    if cube is None:
-        ids, exists = source.addresses(keys, allocate=False)
-    else:
-        lower, count = cube
-        if type(count) is not int or count <= 0 or len(keys) != count ** 3:
-            raise ValueError('Cube key count does not match its side length')
-        ids, exists = source.cube_addresses(lower, count)
+    ids, exists, halo = address_query(source, keys, cube)
     safe = ids.clamp_min(0)
     weight = torch.where(exists, source.weight[safe], 0)
     semantic_known = exists & (weight > 0) & ~source.blocked[safe]
@@ -59,7 +79,8 @@ def query_snapshot(mapping, instances, voxel_keys, *, cube=None):
     labels[semantic_known] = normalized.argmax(1)
     instance_id = torch.zeros(len(keys), dtype=torch.int64, device=mapping.device)
     if instances is not None:
-        rows = torch.nonzero(exists, as_tuple=True)[0]
+        # Cleared and unobserved cells cannot publish a stale instance vote.
+        rows = torch.nonzero(semantic_known, as_tuple=True)[0]
         if len(rows):
             slots = ids[rows]
             if int(slots.max()) >= len(instances.other_count):
@@ -68,14 +89,16 @@ def query_snapshot(mapping, instances, voxel_keys, *, cube=None):
             largest, column = counts.max(1)
             winners = candidates.gather(1, column[:, None])[:, 0]
             winners = torch.where(largest > instances.other_count[slots], winners, 0)
-            stable = torch.zeros(instances.next_id, dtype=torch.bool, device=mapping.device)
-            stable[[i for i, obj in instances.objects.items() if obj['confirmed'] and obj['status'] != 'missing']] = True
-            instance_id[rows] = torch.where(stable[winners], winners, 0)
+            instance_id[rows] = instances.published_ids(winners)
+    complete_snapshot(source, instances, keys, halo, ids, state,
+                      probability, weight, semantic_known, labels, instance_id)
     result = {'voxel_indices': keys, 'occupancy_state': state, 'occupancy_log_odds': odds,
               'occupancy_allocated': allocated, 'geometry_known': known,
               'semantic_probability': probability, 'semantic_weight': weight,
               'semantic_known': semantic_known, 'semantic_label': labels, 'instance_id': instance_id}
-    torch.cuda.synchronize(mapping.device)
-    arrays = {name: value.cpu().numpy().copy() for name, value in result.items()}
+    # A blocking device-to-host copy already owns independent storage, including
+    # for the reusable coordinates. CPU fixtures also need independent copies.
+    arrays = {name: value.to('cpu', copy=True, memory_format=torch.contiguous_format).numpy()
+              for name, value in result.items()}
     for value in arrays.values(): value.setflags(write=False)
     return arrays

@@ -1,11 +1,204 @@
-"""Thin single-frame adapter; model/preprocessing/postprocessing stay upstream."""
+"""Single-frame adapter and reversible, instance-local IRSA inference options."""
+from contextlib import ExitStack, contextmanager
+from copy import copy
+from dataclasses import asdict, dataclass
+from functools import partial, wraps
 from pathlib import Path
 import shlex
 import sys
+from types import MethodType
 from model_lock import verify_models
 
 import numpy as np
 import torch
+from torch.utils._pytree import tree_map_only
+
+from irsa_panoptic import panoptic_inference
+from mc_amr import FULL, LOW
+
+
+@dataclass(frozen=True)
+class IRSAOptions:
+    fp16_irsa: bool = True
+    prune_irsa_aux: bool = True
+    vectorize_irsa_panoptic: bool = True
+
+    def __post_init__(self):
+        for name, enabled in asdict(self).items():
+            if not isinstance(enabled, bool):
+                raise ValueError(f'{name} must be a boolean')
+
+
+def _drop_auxiliary_skips(decoder, args, kwargs):
+    # x also contains a reference to the skips. Leave that tuple, its contents,
+    # the encoder's attention controller and the shared out_dict untouched.
+    if decoder.training:
+        return
+    if 'skips' in kwargs:
+        return args, {**kwargs, 'skips': {}}
+    if len(args) < 2:
+        raise RuntimeError('Expected IRSA decoder(x, skips, batch, ...)')
+    return (args[0], {}, *args[2:]), kwargs
+
+
+def _replace(stack, owner, name, method):
+    """Restore even an existing instance override, or reveal the class method."""
+    original = vars(owner).get(name)
+    overridden = name in vars(owner)
+    setattr(owner, name, method)
+    if overridden:
+        stack.callback(setattr, owner, name, original)
+    else:
+        stack.callback(delattr, owner, name)
+
+
+def _float32(tensor):
+    return tensor.float() if tensor.is_floating_point() else tensor
+
+
+def _grid_changes(net, shape):
+    # The patch embedder, token decoders and mask attention controller can
+    # each own a copy of these constants. Scan modules once for each size.
+    old = tuple(n//16 for n in FULL)
+    grid = tuple(n//16 for n in shape)
+    modules = list(net.modules())
+    controller = getattr(net, 'mask_attention_controller', None)
+    if controller is not None and all(controller is not obj for obj in modules):
+        modules.append(controller)
+    for obj in modules:
+        fields = getattr(obj, '__dict__', {})
+        for name, before, after in (
+            ('img_size', FULL, shape), ('input_size', FULL, shape),
+            ('_input_size', FULL, shape), ('image_size', FULL, shape),
+            ('grid_size', old, grid), ('_grid_size', old, grid),
+            ('patch_grid_size', old, grid), ('_patch_grid_size', old, grid),
+        ):
+            original = fields.get(name)
+            if isinstance(original, (list, tuple)) and tuple(original) == before:
+                yield obj, name, type(original)(after)
+        for name in ('num_patches', 'n_patches', '_n_patches'):
+            if type(fields.get(name)) is int and fields[name] == old[0]*old[1]:
+                yield obj, name, grid[0]*grid[1]
+        feat_shape = fields.get('feat_shape')
+        if (isinstance(feat_shape, (list, tuple)) and tuple(feat_shape) == old
+                and callable(getattr(obj, 'update_feat_shape', None))):
+            yield obj, 'feat_shape', grid
+
+
+@contextmanager
+def inference_grid(net, shape, cache=None):
+    """Temporarily align cached patch16 metadata without changing network weights."""
+    if shape == FULL:
+        yield
+        return
+    if shape not in LOW.values() or net.training:
+        raise ValueError('Unsupported IRSA inference grid')
+    if cache is None:
+        cache = {}
+    if shape not in cache:
+        cache[shape] = tuple(_grid_changes(net, shape))
+    with ExitStack() as stack:
+        for obj, name, value in cache[shape]:
+            if name == 'feat_shape':
+                # Static rotary position buffers must be rebuilt together.
+                stack.callback(obj.update_feat_shape, obj.feat_shape)
+                obj.update_feat_shape(value)
+            else:
+                _replace(stack, obj, name, value)
+        yield
+
+
+class IRSAInference:
+    """Patch one eval network. Never change global classes, weights or AMP policy."""
+
+    def __init__(self, net, options):
+        self.net, self.options = net, options
+        self.hits = {}
+        self.verified = False
+        self.verified_shapes = {}
+        self._grid_cache = {}
+        mask = net.decoders['mask_decoder']
+        panoptic = net.decoders['panoptic_decoder']
+        with ExitStack() as stack:
+            if options.fp16_irsa:
+                backbone = net._encoder_backbone_refs[net.token_query_modality]
+                blocks = backbone.model.blocks
+                probes = {}
+                for i in (0, 21, 23):
+                    probes[f'blocks.{i}.attn.proj'] = blocks[i].attn.proj
+                    probes[f'blocks.{i}.mlp.fc1'] = blocks[i].mlp.fc1
+                self._wrap_amp(stack, net.encoder, 'forward', probes, decoder=False)
+                # The mask inference method calls _forward_training, then resizes.
+                # Leave that interpolation and both postprocessors in FP32.
+                self._wrap_amp(stack, mask, '_forward_training', {'mask_head.0': mask.mask_head[0]})
+                self._wrap_amp(stack, panoptic, '_forward_inference', {'panoptic_decoder.head': panoptic.head})
+            if options.prune_irsa_aux:
+                for decoder in (mask, panoptic):
+                    stack.enter_context(decoder.register_forward_pre_hook(
+                        _drop_auxiliary_skips, with_kwargs=True))
+            if options.vectorize_irsa_panoptic:
+                post = panoptic.postprocessing
+                if not callable(getattr(post, '_postprocess_inference', None)):
+                    raise RuntimeError('Missing IRSA panoptic postprocessing entry')
+                _replace(stack, post, '_postprocess_inference', MethodType(panoptic_inference, post))
+            self._patches = stack.pop_all()
+
+    def _record(self, name, module, args, out):
+        if not isinstance(out, torch.Tensor) or out.dtype != torch.float16:
+            raise RuntimeError(f'IRSA {name} expected torch.float16, got {getattr(out, "dtype", type(out))}')
+        if self.hits[name] == 0:
+            print(f'IRSA_FP16_LINEAR {name}: {out.dtype}', flush=True)
+        self.hits[name] += 1
+
+    def _wrap_amp(self, stack, owner, name, probes, *, decoder=True):
+        original = getattr(owner, name)
+        for key, layer in probes.items():
+            if not isinstance(layer, torch.nn.Linear):
+                raise TypeError(f'IRSA {key} must be a Linear layer')
+            self.hits[key] = 0
+
+        @wraps(original)
+        def run(*args, **kwargs):
+            if owner.training:
+                return original(*args, **kwargs)
+            # IRSAFormer disables its outer autocast in eval. Re-enter it only
+            # inside the numeric kernels, never around the decoder's forward.
+            with torch.autocast('cuda', dtype=torch.float16, enabled=self.options.fp16_irsa):
+                if self.verified:
+                    output = original(*args, **kwargs)
+                else:
+                    # Scope the mask probe to this decoder: an earlier call by
+                    # the encoder's EoMT controller cannot satisfy its gate.
+                    with ExitStack() as hooks:
+                        for key, layer in probes.items():
+                            hooks.enter_context(layer.register_forward_hook(partial(self._record, key)))
+                        output = original(*args, **kwargs)
+            return tree_map_only(torch.Tensor, _float32, output) if decoder else output
+
+        _replace(stack, owner, name, run)
+
+    def predict(self, batch, shape=FULL):
+        if self.net.training:
+            raise RuntimeError('IRSA frame prediction requires eval mode')
+        self.verified = shape in self.verified_shapes
+        if not self.verified:
+            self.hits.update(dict.fromkeys(self.hits, 0))
+        else:
+            self.hits.update(self.verified_shapes[shape])
+        with inference_grid(self.net, shape, self._grid_cache):
+            output = self.net(batch, do_postprocessing=True)
+        if torch.is_autocast_enabled('cuda'):
+            raise RuntimeError('IRSA leaked CUDA autocast into FP32 postprocessing')
+        if not self.verified:
+            missing = [key for key, count in self.hits.items() if not count]
+            if missing:
+                raise RuntimeError('IRSA FP16 probes never reached: ' + ', '.join(missing))
+            self.verified_shapes[shape] = self.hits.copy()
+            self.verified = True
+        return output
+
+    def close(self):
+        self._patches.close()
 
 
 def normalize_semantic_scores(scores):
@@ -109,11 +302,36 @@ class IRSAFrameModel:
         finally:
             self.args.tasks = tasks
         del checkpoint
+        self._inference = None
+        self.inference_metadata = {}
+        self._preprocessors = {FULL: self.preprocessor}
+
+    def configure_inference(self, options):
+        if self._inference is not None and self._inference.options == options:
+            return
+        self.close()
+        self._inference = IRSAInference(self.model, options)
+        self.inference_metadata.update(asdict(options), fp16_linear_hits=self._inference.hits,
+                                       fp16_linear_hits_by_grid={})
+
+    def close(self):
+        if self._inference is not None:
+            self._inference.close()
+            self._inference = None
 
     def prepare(self, frame):
         from nicr_mt_scene_analysis.data import mt_collate, move_batch_to_device
+        shape = frame.depth_m.shape
+        if shape not in self._preprocessors:
+            from irsaformer.preprocessing import get_preprocessor
+            if shape not in LOW.values():
+                raise ValueError('Unexpected IRSA input resolution')
+            args = copy(self.args)
+            args.tasks = ()
+            args.validation_input_height, args.validation_input_width = shape
+            self._preprocessors[shape] = get_preprocessor(args, self.dataset, 'test', None)
         # The official ScanNet stats are in millimeters; geometry stays in meters.
-        sample = self.preprocessor({'rgb': np.array(frame.rgb, copy=True),
+        sample = self._preprocessors[shape]({'rgb': np.array(frame.rgb, copy=True),
                                     'depth': frame.depth_m.copy() * 1000,
                                     'identifier': frame.frame_id})
         batch = move_batch_to_device(mt_collate([sample]), device=torch.device('cuda'))
@@ -122,8 +340,13 @@ class IRSAFrameModel:
         return batch
 
     @torch.inference_mode()
-    def predict(self, batch):
-        return self.model(batch, do_postprocessing=True)
+    def predict(self, batch, *, inference_shape=FULL):
+        if self._inference is None:
+            self.configure_inference(IRSAOptions())
+        outputs = self._inference.predict(batch, inference_shape)
+        label = f'{inference_shape[0]}x{inference_shape[1]}'
+        self.inference_metadata['fp16_linear_hits_by_grid'][label] = self._inference.verified_shapes[inference_shape]
+        return outputs
 
 
 def check():

@@ -8,6 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from irsa_frame import instance_map
+from mc_amr import FULL, LOW
 from online_irsa import DESCRIPTOR_DIM, INSTANCE_CAPACITY
 
 
@@ -19,6 +20,7 @@ class InstanceFeatureCapture:
         backbone = model._encoder_backbone_refs[self.modality]
         meta = backbone.backbone_meta()
         self.grid_size = tuple(int(v) for v in meta['grid_size'])
+        self.native_grid = self.grid_size
         self.n_prefix = int(meta['n_prefix_tokens'])
         if int(backbone.embed_dim) != DESCRIPTOR_DIM:
             raise ValueError('Selected Large encoder no longer has1024 channels')
@@ -44,6 +46,10 @@ class InstanceFeatureCapture:
 
     def begin(self, frame, batch):
         self.calls, self.features = 0, None
+        shape = frame.depth_m.shape
+        if shape != FULL and (shape not in LOW.values() or self.native_grid != (30, 40)):
+            raise ValueError('Unexpected patch16 grid for reduced IRSA inference')
+        self.grid_size = self.native_grid if shape == FULL else tuple(n//16 for n in shape)
         # The installed no-GT preprocessor uses exactly the original depth grid.
         # Reject a later resizing/padding change instead of silently misaligning masks.
         if tuple(batch['rgb'].shape) != (1, 3, *frame.depth_m.shape):

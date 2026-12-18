@@ -102,9 +102,13 @@ profile="${FAST_PERCEPTION_LOCAL_PROFILE:-$scripts/profile.json}"
 for role in gateway reader; do
     start_process "$role" /usr/bin/python3 -B "$app/ros2_nodes.py" "$role" "${common[@]}" --session-timeout "$session_timeout"
 done
+rolling_flags=()
+if [[ "${ROLLING_MAIN_MAP:-0}" == 1 ]]; then
+    rolling_flags=(--rolling-main-map --main-keep-radius-m "${MAIN_KEEP_RADIUS_M:-3.5}")
+fi
 start_process worker bash -e -c 'source "$1/env-unified.sh"; exec "$1/env-unified/bin/python" -B "${@:2}"' \
     bash "$base" "$app/run_sim_mapping.py" "${common[@]}" --local-profile "$profile" \
-    --publish-side-m "${PUBLISH_SIDE_M:-3}" "${audit_flag[@]}"
+    --publish-side-m "${PUBLISH_SIDE_M:-3}" "${audit_flag[@]}" "${rolling_flags[@]}"
 start_process source /usr/bin/python3 -B "$app/ros2_rgbd_odom_source.py" "${common[@]}" \
     --color-topic "$prefix/color" --depth-topic "$prefix/depth" --camera-info-topic "$prefix/camera_info" \
     --odom-topic "$ODOM_TOPIC" --odom-parent-frame "$ODOM_PARENT" --body-frame "$ODOM_CHILD" \

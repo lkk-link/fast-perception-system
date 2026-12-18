@@ -15,8 +15,10 @@ import torch
 from nvblox_torch.mapper import Mapper, QueryType
 from nvblox_torch.projective_integrator_types import ProjectiveIntegratorType as Type
 
+from irsa_frame import IRSAOptions
 from local_overlay import LocalOverlay
-from refine_local_mesh import refine
+from map_cube import VOXEL_SIZE_M
+from mc_amr import ResolutionSchedule
 from refinement_config import CODE, ROLLING_LIBRARY, ROOT, model_options, sha
 OCCUPANCY_FIELDS = ('occupancy_state', 'occupancy_log_odds', 'occupancy_allocated', 'geometry_known')
 
@@ -130,13 +132,15 @@ class SharedNativeInputs:
 
 
 class FineGeometry:
-    def __init__(self, keep_radius, device):
+    def __init__(self, keep_radius, device, voxel_size):
         torch.ops.load_library(str(ROLLING_LIBRARY))
         self.mapper = Mapper([.025], [Type.TSDF])
         self.device, self.keep_radius = device, keep_radius
         self.previous_center = None
         self.frames = self.cleared_blocks = 0
-        self.offsets = torch.cartesian_prod(*[torch.tensor([.0125, .0375], device=device)] * 3)
+        self.voxel_size = voxel_size
+        axis_offsets = torch.tensor([.25, .75], dtype=torch.float32, device=device) * voxel_size
+        self.offsets = torch.cartesian_prod(axis_offsets, axis_offsets, axis_offsets)
 
     @torch.no_grad()
     def update(self, frame):
@@ -160,7 +164,7 @@ class FineGeometry:
         if not len(keys):
             empty = np.empty(0, bool), np.empty(0, bool)
             return empty if retention_margin_m is None else (*empty, np.empty(0, bool))
-        pos = torch.tensor(np.array(keys) * .05, dtype=torch.float32, device=self.device)
+        pos = torch.tensor(np.asarray(keys) * self.voxel_size, dtype=torch.float32, device=self.device)
         samples = (pos[:, None] + self.offsets[None]).reshape(-1, 3).contiguous()
         result = self.mapper.query_layer(QueryType.TSDF, samples, mapper_id=0).reshape(-1, 8, 2)
         known = result[..., 1] > 0
@@ -187,6 +191,7 @@ class FineGeometry:
 
 def refine_captured_mesh(mesh_path, captured_mesh, *args, **kwargs):
     from open3d import io
+    from refine_local_mesh import refine
 
     started = time.monotonic_ns()
     if not io.write_triangle_mesh(str(mesh_path), captured_mesh):
@@ -271,29 +276,44 @@ class LocalRefinement:
     """The foreground owns native geometry and commits only completed current jobs."""
     def __init__(self, output, device, options):
         self.output, self.options, self.device = output, options, device
+        background_refinement = getattr(options, 'background_refinement', True)
+        fine_geometry = getattr(options, 'fine_geometry', True)
+        if not isinstance(fine_geometry, bool):
+            raise ValueError('fine_geometry must be a boolean')
+        if background_refinement and not fine_geometry:
+            raise ValueError('background_refinement requires fine_geometry for mesh snapshots')
         self.occupancy_retention_margin_m = getattr(options, 'occupancy_retention_margin_m', None)
         margin = self.occupancy_retention_margin_m
         if margin is not None and (not options.refine_occupancy or isinstance(margin, bool)
                                    or not isinstance(margin, (int, float))
                                    or not 0 <= options.surface_margin_m < margin <= .05):
             raise ValueError('Occupancy retention requires occupancy refinement and a margin above the surface margin, at most 0.05 m')
-        self.half_cells = round(options.radius_m / .05)
-        self.halo_cells = round(options.halo_m / .05)
-        if not 1 <= self.half_cells <= 30 or self.halo_cells < 0:
+        self.voxel_size = VOXEL_SIZE_M
+        max_half_cells = math.floor(1.5 / self.voxel_size)
+        self.half_cells = min(round(options.radius_m / self.voxel_size), max_half_cells)
+        self.halo_cells = round(options.halo_m / self.voxel_size)
+        if options.radius_m > 1.5 or self.half_cells < 1 or self.halo_cells < 0:
             raise ValueError('Require a core half-width at most 1.5 m and a nonnegative halo')
-        if options.keep_radius_m <= math.sqrt(3) * (self.half_cells + self.halo_cells) * .05 + .3:
+        if options.keep_radius_m <= math.sqrt(3) * (self.half_cells + self.halo_cells) * self.voxel_size + .3:
             raise ValueError('Keep radius must contain the core, halo and camera motion margin')
         if options.interval_seconds <= 0 or options.max_patch_age <= 0 or options.point_cap < 3:
             raise ValueError('Expected positive refinement limits')
-        if options.tf32_irsa and options.bf16_irsa_encoder:
-            raise ValueError('Select one IRSA precision option')
+        # Retain the baseline TF32 setting for the remaining FP32 matmuls.
+        self.irsa_options = IRSAOptions(
+            fp16_irsa=getattr(options, 'fp16_irsa', True),
+            prune_irsa_aux=getattr(options, 'prune_irsa_aux', True),
+            vectorize_irsa_panoptic=getattr(options, 'vectorize_irsa_panoptic', True))
+        self.resolution = ResolutionSchedule(options.resolution_policy, options.low_res, options.fixed_interval)
+        if (options.tf32_irsa or self.irsa_options.fp16_irsa) and options.bf16_irsa_encoder:
+            raise ValueError('IRSA BF16 encoder requires disabling FP16 and TF32')
         if options.bf16_irsa_encoder and not torch.cuda.is_bf16_supported(including_emulation=False):
             raise ValueError('Encoder BF16 requires native hardware support')
-        if options.ptv3_cpu_threads is not None and (not options.resident or options.ptv3_cpu_threads < 1):
+        if (background_refinement and options.ptv3_cpu_threads is not None and
+                (not options.resident or options.ptv3_cpu_threads < 1)):
             raise ValueError('PTv3 CPU option needs a resident worker and a positive thread count')
         if options.correct_weak_semantics and not options.fill_unknown_semantics:
             raise ValueError('Weak-label correction extends fill-only publication')
-        self.fine = FineGeometry(options.keep_radius_m, device)
+        self.fine = FineGeometry(options.keep_radius_m, device, self.voxel_size) if fine_geometry else None
         self.overlay = LocalOverlay(max_age_ns=round(options.max_patch_age * 1e9),
                                     overwrite_conflicting_ids=options.overwrite_ids,
                                     correct_weak_semantics=options.correct_weak_semantics,
@@ -301,7 +321,7 @@ class LocalRefinement:
                                     require_neighbor_semantic_support=getattr(options, 'require_neighbor_semantic_support', False))
         self.overlay.set_context(str(output), 0)
         self.models = (ResidentModels(output, options.sc_feature_chunk, options.cache_sc_config, options.ptv3_cpu_threads)
-                       if options.resident else None)
+                       if background_refinement and options.resident else None)
         if options.recycle_native_features:
             library = ROOT / 'native_feature_pool_adapter/libfast_perception_feature_pool.so'
             torch.ops.load_library(str(library))
@@ -312,9 +332,10 @@ class LocalRefinement:
             except Exception:
                 self.models.close()
                 raise
-        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.pool = ThreadPoolExecutor(max_workers=1) if background_refinement else None
         self.jobs = output / 'local_jobs'
-        self.jobs.mkdir()
+        if self.pool is not None:
+            self.jobs.mkdir()
         self.pending = None
         self.events = []
         self.last_start = 0
@@ -329,7 +350,7 @@ class LocalRefinement:
         self.archive_jobs = options.archive_jobs
         self.background_proposal_io = getattr(options, 'background_proposal_io', False)
         self.patch_cleanup = None
-        self.mesh_occupancy_completion = getattr(options, 'mesh_occupancy_completion', False)
+        self.mesh_occupancy_completion = fine_geometry and getattr(options, 'mesh_occupancy_completion', False)
         self.pending_mesh_surface = None
         self.mesh_surface_report = {}
 
@@ -349,7 +370,8 @@ class LocalRefinement:
             gc.freeze()
             self.frozen_startup_objects = gc.get_freeze_count() - self.prior_frozen_objects
 
-    def predict_frame(self, worker, frame):
+    def predict_frame(self, worker, frame, *, inference_shape=None):
+        worker.model.configure_inference(self.irsa_options)
         if self.options.device_irsa_output and 'semantic_output_transfer' not in worker.metadata:
             from irsa_device_handoff import install
 
@@ -367,12 +389,13 @@ class LocalRefinement:
 
             encoder.forward = bf16_encoder
             self.original_irsa_encoder = encoder, original
+        request = {} if inference_shape is None else dict(inference_shape=inference_shape)
         if not self.options.tf32_irsa:
-            return worker.predict(frame)
+            return worker.predict(frame, **request)
         before = torch.get_float32_matmul_precision()
         try:
             torch.set_float32_matmul_precision('high')
-            return worker.predict(frame)
+            return worker.predict(frame, **request)
         finally:
             torch.set_float32_matmul_precision(before)
 
@@ -387,13 +410,13 @@ class LocalRefinement:
                 mapping.mapper.get_c_mapper(), 0)
 
     def bounds(self, frame):
-        center = np.floor(frame.T_map_camera[:3, 3].astype(np.float64) / .05).astype(np.int64)
+        center = np.floor(frame.T_map_camera[:3, 3].astype(np.float64) / self.voxel_size).astype(np.int64)
         return center - self.half_cells, center + self.half_cells
 
     def query(self, arrays, *, compare_semantics=False, mesh_control=None):
         original = arrays
         retained = None
-        if self.options.refine_occupancy:
+        if self.fine is not None and self.options.refine_occupancy:
             keys, margin = arrays['voxel_indices'], self.options.surface_margin_m
             if self.occupancy_retention_margin_m is None:
                 arrays = with_fine_geometry(arrays, *self.fine.surface(keys, margin))
@@ -423,6 +446,12 @@ class LocalRefinement:
         return (corrected, conservative) if compare_semantics else corrected
 
     def advance(self, frame, mapping, instances, projection, stages=None):
+        # Without the fine TSDF there are no mesh jobs or overlay entries to maintain.
+        if self.fine is None:
+            if stages is not None:
+                stages.update(fine_integration_ms=0., invalidation_ms=0., patch_publication_ms=0.)
+            return
+
         from stream_map_output import query_snapshot
 
         start = time.monotonic_ns()
@@ -500,6 +529,8 @@ class LocalRefinement:
 
     def submit(self, frame, mapping, instances, stages=None):
         """Capture the next snapshot after sending the current map packet."""
+        if self.pool is None:
+            return
         # Keep at most one cleanup outstanding and avoid taking a new snapshot while it blocks the worker.
         if self.patch_cleanup is not None and not self._finish_patch_cleanup():
             return
@@ -520,6 +551,8 @@ class LocalRefinement:
                 operation = refine_captured_mesh
                 captured = (mesh, self.fine.snapshot())
             else:
+                from refine_local_mesh import refine
+
                 operation = refine
                 self.fine.snapshot(mesh)
                 captured = (mesh,)
@@ -556,7 +589,8 @@ class LocalRefinement:
     def close(self):
         try:
             self._finish_patch_cleanup(wait=True)
-            self.pool.shutdown(wait=True, cancel_futures=True)
+            if self.pool is not None:
+                self.pool.shutdown(wait=True, cancel_futures=True)
             if self.models is not None:
                 self.models.close()
             if self.original_irsa_encoder is not None:

@@ -60,6 +60,7 @@ class IRSADirect:
                 'seed': 0, 'attention_progress': model.attention_progress, 'epoch': model.epoch,
                 'classes': classes, 'weights': str(model.weights), 'model_files': self.model_files,
                 'load_seconds': time.perf_counter()-started,
+                'irsa_inference': model.inference_metadata,
                 'instances_enabled': self.instances_enabled,
                 'descriptor_source': self.feature_capture.metadata if self.feature_capture else None,
                 'tf32': {'matmul': torch.backends.cuda.matmul.allow_tf32,
@@ -92,29 +93,34 @@ class IRSADirect:
                                   np.random.get_state())
                 np.random.set_state(outside_numpy)
 
-    def predict(self, frame):
+    def predict(self, frame, *, inference_shape=None):
         from irsa_frame import normalize_semantic_scores
+        from mc_amr import inference_frame, restore_instances, restore_semantics
         torch = self.torch
         if self.exit_code is not None:
             raise RuntimeError('IRSA adapter is closed')
         if frame.depth_m.shape != self.shape:
             raise ValueError('Frame dimensions changed')
+        shape = self.shape if inference_shape is None else inference_shape
         message = {'sequence': self.sequence, 'frame_id': frame.frame_id,
-                   'timestamp_ns': frame.timestamp_ns, 'input_sha256': input_binding(frame)}
+                   'timestamp_ns': frame.timestamp_ns, 'input_sha256': input_binding(frame),
+                   'inference_shape': shape}
         started = time.perf_counter()
         with self._isolated_rng(), contextlib.redirect_stdout(self.log):
-            batch = self.model.prepare(frame)
+            sample = inference_frame(frame, shape)
+            batch = self.model.prepare(sample)
             capture = self.feature_capture
             if capture is not None:
-                capture.begin(frame, batch)
+                capture.begin(sample, batch)
             torch.cuda.synchronize()
             tick = time.perf_counter()
-            predicted = self.model.predict(batch)
+            predicted = self.model.predict(batch, inference_shape=shape)
             torch.cuda.synchronize()
             model_s = time.perf_counter()-tick
             probability, valid = normalize_semantic_scores(
                 predicted['token_semantic_dense_softmax_scores_fullres'])
-            assert tuple(probability.shape) == (1, 20, *self.shape)
+            if tuple(probability.shape) != (1, 20, *shape):
+                raise RuntimeError('IRSA output differs from requested inference grid')
             semantic_index = predicted['token_semantic_dense_idx_fullres'][0].long()
             in_range = (semantic_index >= 0) & (semantic_index < probability.shape[1])
             selected = probability[0].gather(0, semantic_index.clamp(0, probability.shape[1]-1)[None])[0]
@@ -125,16 +131,22 @@ class IRSADirect:
                 gap = probability[0].amax(0)[wrong]-selected[wrong]
                 raise RuntimeError('IRSA semantic index is not maximal: pixels='+str(int(wrong.sum()))+
                                    ', max_probability_gap='+str(float(gap.max())))
+            model_valid = valid[0]
+            if shape != self.shape:
+                probability, valid = restore_semantics(probability, valid, self.shape)
             probability_out = probability[0].cpu().numpy()
             valid_out = valid[0].cpu().numpy()
             instance_reply = {}
             if capture is not None:
-                mask, segments, descriptors = capture.finish(predicted, valid[0], frame)
+                mask, segments, descriptors = capture.finish(predicted, model_valid, sample)
+                if shape != self.shape:
+                    mask = restore_instances(mask, segments, descriptors, valid[0], frame)
                 things = {int(s['frame_instance_id']): s for s in segments if s['is_thing']}
                 if set(np.unique(mask)) - {0} != {i for i, s in things.items() if s['valid_pixels'] > 0}:
                     raise RuntimeError('Frame instance mask differs from its segment table')
                 for identifier, value in descriptors.items():
-                    if not np.isfinite(value).all() or abs(float(np.linalg.norm(value))-1) > 2e-5:
+                    if (value.dtype != np.float32 or not np.isfinite(value).all()
+                            or abs(float(np.linalg.norm(value))-1) > 2e-5):
                         raise RuntimeError('Invalid appearance descriptor for instance '+str(identifier))
                 self.instance_output = {'frame_instance_id': mask, 'segments': segments,
                     'descriptors': descriptors, 'descriptor_source': self.metadata['descriptor_source'],
@@ -152,6 +164,8 @@ class IRSADirect:
         if self.feature_capture is not None:
             self.feature_capture.close()
             self.feature_capture = None
+        if self.model is not None:
+            self.model.close()
         self.instance_output, self.model = None, None
         self.log.close()
         self.exit_code = 0

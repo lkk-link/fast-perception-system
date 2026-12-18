@@ -15,7 +15,7 @@ from rgbd_frame import _intrinsics, depth_to_meters
 from ros2_rgbd_odom_source import image_array, stamp_ns
 
 
-IMAGE_SIZE = (640, 480)
+
 
 
 def image_message(source, pixels, encoding):
@@ -63,7 +63,7 @@ def camera_info_message(source, rectified_input):
     # the color optical frame requires a monocular projection with no rotation.
     projection = np.asarray(source.p).reshape(3, 4)
     roi = source.roi
-    cropped = roi.x_offset or roi.y_offset or (roi.width, roi.height) not in ((0, 0), IMAGE_SIZE)
+    cropped = roi.x_offset or roi.y_offset or (roi.width, roi.height) not in ((0, 0), (source.width, source.height))
     if cropped or source.binning_x > 1 or source.binning_y > 1 or not np.allclose(
         source.r, np.eye(3).ravel(), atol=1e-6
     ) or not np.allclose(projection[:, 3], 0, atol=1e-6):
@@ -73,6 +73,32 @@ def camera_info_message(source, rectified_input):
     output.k = projection[:, :3].ravel().tolist()
     output.d = [0.0] * 5
     output.distortion_model = 'plumb_bob'
+    return output
+
+
+def normalize_grid(output, field):
+    # Sensor grid is dynamic; the frozen IRSA model consumes 640x480.
+    # Resize aligned streams together, retaining calibrated pixel centers.
+    if (output.width, output.height) != (640, 480):
+        import cv2
+        sx, sy = 640 / output.width, 480 / output.height
+        if field == 'camera_info':
+            output = deepcopy(output)
+            k = np.asarray(output.k).reshape(3, 3).copy()
+            k[0] *= sx; k[1] *= sy
+            k[0, 2] += (sx - 1) / 2
+            k[1, 2] += (sy - 1) / 2
+            output.k = k.ravel().tolist()
+            projection = np.zeros((3, 4)); projection[:, :3] = k
+            output.p = projection.ravel().tolist()
+            output.width, output.height = 640, 480
+        else:
+            color = field == 'color'
+            pixels = image_array(output, 'rgb8' if color else '32FC1',
+                                 np.uint8 if color else np.float32, 3 if color else 1)
+            pixels = cv2.resize(pixels, (640, 480), interpolation=
+                                cv2.INTER_AREA if color else cv2.INTER_NEAREST_EXACT)
+            output = image_message(output, pixels, output.encoding)
     return output
 
 
@@ -88,6 +114,7 @@ def run(args):
     rclpy.init(args=[])
     node = rclpy.create_node('g1_rgbd_driver_adapter')
     received = dict.fromkeys(fields, 0)
+    source_sizes = {}
     try:
         output_qos = QoSProfile(depth=8, reliability=ReliabilityPolicy.RELIABLE)
         input_qos = (output_qos if args.reliable_input
@@ -96,12 +123,17 @@ def run(args):
         def relay(field, message, convert, publisher):
             if message.header.frame_id != args.optical_frame:
                 raise ValueError(f'{field}: expected {args.optical_frame}, got {message.header.frame_id}')
-            if (message.width, message.height) != IMAGE_SIZE:
-                raise ValueError(f'{field}: expected {IMAGE_SIZE}, got {message.width}x{message.height}')
+            if min(message.width, message.height) <= 0:
+                raise ValueError(f'{field}: invalid image dimensions')
+            source_sizes[field] = (message.width, message.height)
+            if len(set(source_sizes.values())) != 1:
+                raise ValueError('RGB, aligned depth and CameraInfo must share the native grid')
             timestamp = stamp_ns(message.header)
             if timestamp == 0:
                 raise ValueError(f'{field}: received a zero acquisition timestamp')
-            publisher.publish(convert(message))
+            output = convert(message)
+            output = normalize_grid(output, field)
+            publisher.publish(output)
             received[field] += 1
             if received[field] == 1:
                 node.get_logger().info(f'First {field}: stamp_ns={timestamp} frame={args.optical_frame}')

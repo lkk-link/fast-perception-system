@@ -39,11 +39,10 @@ def local_tracks(mapping, instances, lower, upper, path, *, compact_catalog=Fals
     largest, column = counts.max(1)
     winners = candidates.gather(1, column[:, None])[:, 0]
     winners = torch.where(largest > instances.other_count[slots], winners, 0)
-    stable = torch.zeros(instances.next_id, dtype=torch.bool, device=keys.device)
-    stable[[i for i, obj in instances.objects.items() if obj['confirmed'] and obj['status'] != 'missing']] = True
+    winners = instances.published_ids(winners)
     lower_gpu = torch.as_tensor(lower, device=keys.device)
     upper_gpu = torch.as_tensor(upper, device=keys.device)
-    selected = (winners > 0) & stable[winners] & ((keys >= lower_gpu) & (keys < upper_gpu)).all(1)
+    selected = (winners > 0) & ((keys >= lower_gpu) & (keys < upper_gpu)).all(1)
     selected_tracks = torch.cat((keys, winners[:, None]), dim=1)[selected].cpu().numpy()
     if not len(selected_tracks):
         return None

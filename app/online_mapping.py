@@ -12,12 +12,14 @@ from nvblox_torch.constants import constants
 from nvblox_torch.mapper import Mapper, QueryType
 from nvblox_torch.projective_integrator_types import ProjectiveIntegratorType as Type
 
+from map_cube import VOXEL_SIZE_M
+from mc_amr import fusion_weights
 from online_clearing import ClearancePolicy
 from online_semantic_state import OnlineSemanticState
 
 
 class OnlineMapping:
-    def __init__(self, voxel_size=.05, device='cuda', policy_config=None, cache_adapter_path=None,
+    def __init__(self, voxel_size=VOXEL_SIZE_M, device='cuda', policy_config=None, cache_adapter_path=None,
                  local_adaptation=False):
         self.device = torch.device(device)
         if self.device.type != 'cuda':
@@ -102,7 +104,10 @@ class OnlineMapping:
         return result, clear_ids
 
     @torch.no_grad()
-    def update(self, frame, probabilities, semantic_valid, audit=False, instance_trace=False):
+    def update(self, frame, probabilities, semantic_valid, audit=False, instance_trace=False, *,
+               high_resolution=None):
+        if torch.is_autocast_enabled('cuda') or torch.is_autocast_enabled('cpu'):
+            raise RuntimeError('OnlineMapping requires FP32 with autocast disabled')
         started = time.perf_counter()
         if (self._last_timestamp_ns is not None and frame.timestamp_ns <= self._last_timestamp_ns
                 or frame.frame_id == self._last_frame_id):
@@ -226,10 +231,20 @@ class OnlineMapping:
             allowed[positions] = decision['write_allowed'] | new_generation
         reopened_keys = torch.unique(torch.cat((reopened_keys, candidate_keys[allowed & previously_blocked])), dim=0)
         candidate_keys, probabilities, anchors, ids = (a[allowed] for a in (candidate_keys, probabilities, anchors, ids))
+        # Retain the exact projected pixel selection across both rejection
+        # stages. Geometry, clearing and semantic normalization are unchanged.
+        weights = instance_weights = None
+        if high_resolution is not None:
+            weight_image = fusion_weights(p, depth, high_resolution)
+            weights = weight_image[y[accepted], x[accepted]][allowed]
+            if instance_trace:
+                # Semantic edges must not weaken the instance votes of thin objects.
+                instance_weights = torch.full_like(weights, 2. if high_resolution else 1.)
         self.state.reopen_ids(ids)
         torch.cuda.synchronize(self.device)
         projection_done = time.perf_counter()
-        update = self.state.update(candidate_keys, probabilities, frame.timestamp_ns, frame.frame_id, anchors=anchors)
+        update = self.state.update(candidate_keys, probabilities, frame.timestamp_ns, frame.frame_id,
+                                   weights=weights, anchors=anchors)
         assert update['blocked_voxels'] == 0 and update['updated_voxels'] == len(candidate_keys)
         projected_count = int(written.sum()) if blocks else 0
         safe_count = int(safe.sum())
@@ -238,6 +253,8 @@ class OnlineMapping:
             audit_trace = {'voxel_indices': candidate_keys.clone(), 'class_probability': probabilities.clone(),
                 'surface_anchor_world': anchors.clone(), 'cleared_voxel_indices': cleared_keys.clone(),
                 'reset_voxel_indices': reset_keys.clone(), 'reopened_voxel_indices': reopened_keys.clone()}
+            if weights is not None:
+                audit_trace['weights'] = weights.clone()
         torch.cuda.synchronize(self.device)
         finished = time.perf_counter()
         self._last_timestamp_ns, self._last_frame_id = frame.timestamp_ns, frame.frame_id
@@ -260,6 +277,8 @@ class OnlineMapping:
             result['instance_projection'] = {
                 'voxel_indices': candidate_keys, 'surface_anchor_world': anchors,
                 'cleared_voxel_indices': cleared_keys, 'reset_voxel_indices': reset_keys}
+            if instance_weights is not None:
+                result['instance_projection']['weights'] = instance_weights
         if self.local_adaptation is not None:
             result['adaptation_seconds'] = adaptation_seconds
             result['adaptation'] = adaptation_stats
