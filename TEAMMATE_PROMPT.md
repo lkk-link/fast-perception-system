@@ -1,31 +1,32 @@
-你在队友电脑上执行，通过SSH连接G1 Orin NX 16GB；所有结果下载回这台电脑，并上传 lkk-link/fast-perception-system 的新结果分支。只测试T159-N5，不做N6，不改PanopticNDT官方评分脚本。先读 ORIN_HANDOFF.md。自动完成已有权限内操作；机器人运动由现场人员遥控。
+请在队友电脑上完成 T159-N8-P 的 G1 Orin NX 16 GB 真机部署与验收。你负责电脑和机载端的感知软件、测试、记录和回传，机器人运动由现场人员遥控。只测试 N8-P 保护版，保留已有版本和可回退环境，不改算法、权重、几何、FP16 门禁和评分脚本。以下步骤在已有授权内直接执行，每阶段报告实测进度。不要发运动指令，不启动运动控制或导航。
 
-前置硬门禁：
-1. 拉取分支 orin-nx-t159n5-fp16，核对我提供的完整commit hash，git checkout --detach该hash，记录 git rev-parse HEAD 与 git status。仓库中的交付源码和配置不得混用旧安装版；必要安装修改另记补丁与新hash，不能冒充原提交。
-2. 核实uname -m=aarch64、torch CUDA capability=(8,7)、JetPack与CUDA兼容、模型哈希、native库为ARM64/sm_87。优先用12月17日已用环境，只重编必要适配器。绝不安装README桌面x86轮子，不搬5090 .so。
-3. 首帧必须看到 IRSAFormer 真实核心Linear的 IRSA_FP16_LINEAR … torch.float16 日志；确认8个探针覆盖encoder早/中/末层与decoder，每个新分辨率均通过。保留硬异常断言，任何FP32/TF32回退即停，不允许关闭fp16选项绕过。
+## 先锁定交付和环境
 
-阶段A：同输入离线基准，目录 A_same_input/{MAXN,25W}/{dense_480,N5,profile,steady}。
-先读取仓库 orin-nx-bench-20261217 分支中的 ec4ccba 原始记录，找到12月17日同一实走数据包、帧清单、原始功耗及时间窗、预热数。逐文件SHA256核对，固定帧顺序、帧数、预热、4cm地图、发布边长和滑窗策略。缺原数据就停止A并明确缺项，不拿新D555数据代替。0.852FPS/15.29J只是待核对的历史参照；核实15.29是净能耗还是总能耗及对应功耗模式，口径不一致不得直接算净改善。
-现场用 nvpmodel -q --verbose 核实MAXN与25W实际模式ID，禁止猜ID；记录时钟、风扇、温度与供电。每个模式相同稳定起始温度，先记录空闲基线60秒，再跑：
-```
-export FAST_PERCEPTION_ROOT=<现场资产绝对路径>
-export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-PY=<该资产目录>/env-unified/bin/python
-INPUT=<12月17日同一份input_received>
-# RUN须是FAST_PERCEPTION_ROOT/runs下的新目录；WARMUP/COUNT取历史帧清单
-$PY -B deploy/g1/app/bench_onboard_orin.py --input-dir "$INPUT" --run "$RUN" --warmup "$WARMUP" --frames "$COUNT" --rolling-main-map --resolution-policy dense_480
-# 第二组用新的RUN，最后参数改为 --resolution-policy map_certified
-```
-两组都保留真FP16、辅助头5→1、向量化开关；对照表明确：dense_480与历史的变化是“FP16+裁剪等组合”，没有额外消融时不得声称是FP16单因素收益。若历史无滑窗，额外匹配历史配置，滑窗结果单列，不能混作严格同配置。
-每次运行独立采集 tegrastats --interval 81，保留原始输出并附主机单调时钟时间戳；用实际采样间隔积分，不将81ms当精确采样周期。读取实际板级总输入功率字段，不能重复累加已包含的分电源轨。同步保存测量起止时间、实际处理帧数。总J/frame=积分总功率/N；净J/frame=(积分总功率-相同模式空闲均值×测量时长)/N，两个都报，基线另列，负值或缺失数据标无效不强行截断。预热和模型加载不计入稳态能耗窗口；若无法精确对齐，不能把整进程能耗当稳态净能耗。
-另用同输入同配置加 --cuda-events 各跑一次，汇总frames.jsonl六阶段CUDA事件的均值/P95，与整帧wall耗时分开。主表报处理FPS、均值/P95ms、净/总J/frame、整机统一内存采样峰值、进程RSS、torch峰值与4cm滑窗blocks/capacity/实例表；CUDA显存不等于统一内存，81ms采样峰值不等于瞬时峰值。
-时间允许做至少15分钟连续长轨迹滑窗稳态，不能反复重置地图冒充长稳；记录OOM、Swap基线/增量、RAM趋势、温度、频率与降频证据。若缺连续数据，写明验证范围。
+1. 仓库 https://github.com/lkk-link/fast-perception-system ，分支 `orin-nx-t159n8p-fp16`。使用交接消息中的完整 40 位 SHA。独立 clone 或用独立 worktree，检出指定提交并核对 HEAD 和工作树。队友电脑和 Orin 两端都要核实。不得覆盖原部署、未提交改动或已有测试目录。记录原服务和回退方式。阅读本提交的 ORIN_HANDOFF.md 和 VALIDATION.md，按前者的命令操作。
+2. 从队友电脑通过已配置的 SSH 连接目标 G1。优先复用此前跑通的机载环境和模型资产，核实 aarch64、CUDA capability (8,7)、JetPack/L4T、Torch、nvblox 和 ABI。显式确认 FAST_PERCEPTION_ROOT、CUDA_HOME 与 FAST_PERCEPTION_ROLLING_LIB。验证模型和源码哈希。在目标机用 native_n8_surface/build.py 编译本次库，核验其余三库。不得复制 5090 的 .so、套用 x86 安装命令或使用 --workstation-test。运行 check_n8p.py --device、N8-P CUDA 边界保护、滑窗和 ROS 2 D555 网格自检。源码不符、库不兼容或测试失败先处理并记录，不能绕过检查。
+3. 真实首帧必须从运行目录的 irsa_direct.log 看到 IRSA_FP16_LINEAR 与 torch.float16。每种实际推理网格均须通过 8 个 Linear 探针，离线另核对 result.json 的 fp16_linear_hits。任何核心探针缺失或精度回退立即停该组，保存错误。
+4. 以本机实际配置验证 4 cm 体素、3 m 发布边长、75³ 查询点、3.5 m 主图滑窗。上线比较以发布出的实例和语义为准。检查相邻椅子和书架的 ID、单物体是否碎裂、桌柜边缘和未知区域。保留全景无 ID 掩码与直接语义的区别。不要将未知当成空闲。
 
-阶段B：D555新相机+新标定，独立目录 B_D555_new_calibration，绝不混入A。
-先读现场最新标定文件和驱动配置，记录D555序列号、固件/SDK、实际RGB/对齐深度/CameraInfo/FAST-LIO话题、帧名、分辨率、深度单位、时间源、外参方向和单位，并保存文件SHA256。禁止沿用旧D435i内外参或示例话题。内参动态读取匹配的camera_info；外参转换为T_body_camera嵌套4×4 JSON，确认FAST-LIO body和MID360之间变换链。
-实走前连续60秒自检：原始RGB/对齐深度/CameraInfo尺寸一致、非零且单调时间戳、三者差值分布；严格组帧须源时间戳一致，否则停止解决同步，不伪造时间戳。记录深度有效率、P5/P50/P95米值，选墙面实测距离核对尺度。用新内参反投影，用T_map_body*T_body_camera叠加多帧与FAST-LIO点云；保存静态墙面叠加图/PLY、轨迹及平面残差，检查光学轴方向、尺度、无明显重影/错位。阈值结合现场标定验收标准记录，不仅凭“看起来正常”。没有通过就不实走，并给出具体失败项。
-通过后由人员遥控实走，同时rosbag2录原始RGB、对齐深度、camera_info、FAST-LIO里程计/点云与TF，并在线建图。按ORIN_HANDOFF配置显式话题、标定、DEPTH_SCALE、ROLLING_MAIN_MAP=1。使用run_workstation.sh，保留KEEP_INPUT_FRAMES=1；保持传感器运行直到正常导出。同步81ms tegrastats，保存三维地图、属性NPZ、轨迹、日志、丢帧和接收/处理/发布计数。报告订阅端端到端出图FPS、时延口径、功耗和统一内存，标注“D555 新相机 + 新标定”。时延跨机时必须有时钟同步证据。
+## A　用同一份旧输入做离线功耗和速度对照
 
-交付：summary.md两张简表。A：模式/版本/输入hash/帧数/FPS/均值/P95/净J/总J/峰值统一内存/4cm滑窗/相对ec4ccba变化；B：相机标定hash/自检结果/端到端FPS与时延/功耗/内存/丢帧/地图轨迹路径。缺项写未测，不编数字。附六阶段表、设备环境、命令、源码commit、完整原始日志和SHA256SUMS。
-所有结果先下载队友电脑校验，再推送 results/orin-nx-t159n5-<日期> 新分支，避免覆盖源码分支。小文件直接Git；大rosbag/地图用GitHub Release资产或现有LFS，记录下载地址与哈希，不向普通Git硬塞超限文件，不上传凭据。最后回报结果分支、commit、队友电脑绝对目录及未通过门禁。恢复测试前功耗模式（若现场不要求保留）。
+先读取同仓库的分支 orin-nx-bench-20261217，固定提交 ec4ccbab06a526826b153498b493b4085ac57a78。历史参照为 field01 的 81 ms 补充轮。优先取机上原有 input_received，缺失时从此提交按 ORIN_HANDOFF.md 中的路径取回并校验。用包内 field01.sha256 核对全部 194 个文件。按原顺序处理前 180 个，30 个预热、150 个计量，最后是 000216.npz。不要取 234 帧同步源输入的前 180 个。确实缺失或校验不符则标 A 未测，继续能独立完成的静止检查，不得用新 D555 数据替补。
+
+在现场授权、供电和散热条件允许时，分别跑 MAXN、25W。先用 nvpmodel -q --verbose 核实模式名称和 ID，不猜模式、不擅自重启。每种模式记录空闲功率至少 60 秒及稳定起始温度。按手册跑 dense_480、N8P 默认 map_certified 384×512、历史网格对照 map_certified 320×416。主测禁用剖析，另加 --cuda-events 做六阶段均值和 P95。使用新的运行目录，保存实际选帧、分辨率、输入哈希、滑窗、处理计时和功耗记录。
+
+每次独立采集 tegrastats --interval 81，原始行附主机单调时钟。按实际采样间隔积分板级总输入功率，不重复叠加分电源轨。只对齐计量窗口，排除模型加载和预热。总 J/帧为总能量除以有效计量帧数，净 J/帧先扣本模式空闲功率乘以窗口时长。无法对齐、缺测或数值异常标无效。分别报统一内存、进程 RSS、torch 分配峰值、Swap 增量、主池、实例表、温度、频率和降频。保留现场看门狗，触发限制就停止。历史 P0 dense_480 的 0.852 FPS、15.286 净 J/帧属于旧 MAXN 记录，核对配置、功耗字段和计量窗口后再比较，不能归因为单一 FP16 收益。
+
+现场时间允许就做至少 15 分钟连续滑窗稳定性检查，记录首尾时延、内存和温度。没有连续长轨迹就说明覆盖范围，循环回放单列，不能不断重置地图冒充长稳。主性能和剖析结果分开。
+
+## B　用 D555 新相机和最新标定独立测试
+
+先记录 D555 的序列号、驱动版本、真实 RGB、对齐深度、CameraInfo、FAST-LIO 里程计和点云话题、坐标系、内外参方向、深度单位、时间源、QoS 和配置 SHA-256。禁止套用 D435i 旧参数或样例默认值。核对 T_body_camera 的方向、米制和 MID360 到 FAST-LIO body 的变换链。
+
+先静止检查至少 60 秒，核实三路图像网格及源时间戳逐组一致、跨组单调，深度有效率、P5/P50/P95、墙面实测尺度和里程计覆盖。用新内参反投影，将多帧点云按 T_map_body × T_body_camera 叠到 FAST-LIO 点云，保留墙面对齐图、PLY 和平面残差。按现场标准核对。再用 stationary 静止跑通建图、发布、订阅和导出，检查真实首帧、遮挡、相邻物体和时间戳。发现错位、标定不明、时钟异常或无法确认时不得实走，不得伪造时间戳。
+
+通过后由现场人员确认路线、安全和遥控，只有明确同意后才执行 walk 感知测试。使用独立现场配置，KEEP_INPUT_FRAMES=1、ROLLING_MAIN_MAP=1。同步 rosbag2 录原始 RGB、对齐深度、CameraInfo、FAST-LIO 里程计和点云、TF。记录功耗、内存、收帧/处理/发布/订阅数量和丢帧，保持传感器运行直到正常导出。报告订阅端出图 FPS 和时延，跨机时延须有时钟同步证据。末次滑窗地图不代表全程全局地图。B 独立标注“D555 新相机 + 新标定”。
+
+## 交付与回退
+
+- A_same_input 和 B_D555_new_calibration 分目录。summary.md 做两张短表。A 列功耗模式、版本、输入哈希、帧数、处理 FPS、均值/P95、净/总 J/帧、峰值统一内存、滑窗统计及与历史值的可比性。B 列标定哈希、自检、订阅 FPS/时延、功耗、内存、丢帧、地图轨迹路径和失败原因。另附六阶段表、实测设备、命令、commit、日志、原始文件和 SHA256SUMS。不得用 5090 成绩填真机表。
+- 结果先下载队友电脑，逐文件校验，报告本地绝对路径。在已有结果上传权限内，仅将可公开的脱敏报告、必要日志和校验清单推到同仓库新分支 results/orin-nx-t159n8p-日期时间，勿覆盖源码分支。公开仓库不得上传凭据、内网配置、相机序列号、模型、原始图像或未经允许公开的现场数据。大文件按团队批准的存储方式留存。
+- 恢复测试前的功耗模式和环境，确认原有服务状态。最后用中文汇报通过项、失败项、未测项、结果分支、提交号、队友电脑路径和回退命令。

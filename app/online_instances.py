@@ -11,6 +11,10 @@ import math
 import numpy as np
 import torch
 
+from instance_conflicts import publishable, resolve_competition, transfer_votes
+from panoptic_output import promote_if_supported
+from fragment_links import observe as observe_fragments
+
 
 def _unit(value):
     value = np.asarray(value, np.float32)
@@ -143,7 +147,7 @@ class OnlineInstances:
 
     def published_ids(self, winners):
         stable = sorted(i for i, obj in self.objects.items()
-                        if obj['confirmed'] and obj['status'] != 'missing')
+                        if publishable(self, i, obj))
         if not stable:
             return torch.zeros_like(winners)
         ids = torch.tensor(stable, dtype=torch.int64, device=self.device)
@@ -317,6 +321,7 @@ class OnlineInstances:
         local_ids = torch.zeros(len(keys), dtype=torch.int64, device=self.device)
         local_ids[inside] = mask[xy[inside, 1], xy[inside, 0]].long()
         observations, pending = [], []
+        fragment_support = {}
         evidence, claims = [], {}
         for local_id in sorted(present):
             selected = torch.nonzero(local_ids == local_id, as_tuple=True)[0]
@@ -339,6 +344,9 @@ class OnlineInstances:
             best = int(voters[top.indices[0]])
             probabilities = top.values/len(selected)
             first = float(probabilities[0]); second = float(probabilities[1]) if len(probabilities) > 1 else 0.
+            if self.measured_shape and best > 0 and second >= .04 and second*len(selected) >= 2.:
+                # Record the other object only if its existing voxels really vote for this mask.
+                fragment_support[local_id] = (int(voters[top.indices[1]]), second*len(selected))
             descriptor = descriptors.get(local_id)
             reason = 'new_unmapped_surface'
             if first >= self.config['direct_min_probability']:
@@ -379,6 +387,8 @@ class OnlineInstances:
                 for row in claims[g]:
                     if row != winner:
                         observations[row].update(global_id=-1, reason='reverse_geometry_conflict')
+            if self.measured_shape:
+                resolve_competition(self, observations, claims, contested, records)
 
         associations, used, created, recovered = pending, set(), [], []
         # Both direct and batched writes use slots in association order. Keep
@@ -394,7 +404,7 @@ class OnlineInstances:
             identifier, reason = item['global_id'], item['reason']
             if identifier in used:
                 identifier, reason = -1, 'same_frame_identity_conflict'
-            if identifier == 0:
+            if identifier == 0 and 'split_from' not in item:
                 identifier, reason = self._recover(frame, item['points'], item['descriptor'], used)
             if identifier > 0 and reason == 'appearance_and_shape_reidentified':
                 used.add(identifier)
@@ -407,6 +417,9 @@ class OnlineInstances:
                     observations=0, confirmation_streak=0, last_observed_step=-1, confirmed=False,
                     class_counts={}, confidence=1e-6, descriptor=[], points_world=[], missing_since_ns=None)
                 created.append(identifier)
+                if 'split_from' in item:
+                    self.objects[identifier]['split_from'] = item['split_from']
+                    transfer_votes(self, slots[item['selected']], item['split_from'], identifier)
             if identifier > 0:
                 if reason == 'appearance_and_shape_reidentified': recovered.append(identifier)
                 used.add(identifier)
@@ -422,6 +435,7 @@ class OnlineInstances:
                 obj['class_counts'][class_id] = obj['class_counts'].get(class_id, 0)+1
                 majority_votes = max(obj['class_counts'].values(), default=0)
                 obj['confidence'] = float(min(1.0, max(1e-6, majority_votes/(obj['observations']+3.0))))
+                promote_if_supported(self, obj, identifier, class_id, item['score'])
                 if item['descriptor'] is not None:
                     old = np.asarray(obj['descriptor'], np.float32)
                     mixed = item['descriptor'] if not old.size else .9*old+.1*item['descriptor']
@@ -435,6 +449,8 @@ class OnlineInstances:
             associations.append(dict(local_id=item['local_id'], global_id=max(identifier, 0),
                 confirmed=bool(identifier > 0 and self.objects[identifier]['confirmed']),
                 reason=reason, geometry_probability=item['score']))
+        if self.measured_shape and abs(self.semantic_state.voxel_size-.04) <= 1e-6:
+            observe_fragments(self.objects, associations, fragment_support)
         # Bound proposal memory by objects, retaining only the immediately preceding attempt.
         self._vote_weights = None
         self.pending_reidentifications = {k: v for k, v in self.pending_reidentifications.items()

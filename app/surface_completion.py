@@ -7,6 +7,8 @@ centres are within 5 cm of a voxel centre.
 import math
 import torch
 
+from instance_conflicts import publishable
+
 RADIUS_M = .05
 _FACES = ((-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1))
 
@@ -51,7 +53,7 @@ def _confirmed_classes(instances, slots):
     stable = []
     for gid, obj in instances.objects.items():
         votes = obj.get('class_counts')
-        if votes and obj['confirmed'] and obj['status'] != 'missing':
+        if votes and publishable(instances, gid, obj):
             label = min(votes, key=lambda k: (-votes[k], int(k)))
             stable.append((int(gid), int(label)-1))
     if not stable:

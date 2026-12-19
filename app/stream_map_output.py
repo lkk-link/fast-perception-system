@@ -2,11 +2,42 @@
 from map_cube import CubeKeys
 from project_paths import ROOT
 from surface_completion import address_query, complete_snapshot
+from panoptic_output import panoptic_void
+from fragment_links import links, relabel
+from surface_links import enhance
+from protect_edges import protect
 
 import torch
 
 _LIBRARY = ROOT/'native_stream_adapter/libfast_perception_stream.so'
 _loaded = False
+
+
+class Snapshot(dict):
+    """Keep the wire-format dictionary unchanged; the extra mask is local."""
+    __slots__ = ('panoptic_void',)
+
+
+def _publish(result, mask):
+    """Give each array independent ownership and synchronize the whole copy once."""
+    device = result['instance_id'].device
+    if device.type == 'cuda':
+        # Pinned allocations can be reused only after the last NumPy owner
+        # releases them. Do not overwrite a packet held by another thread.
+        def transfer(tensor):
+            buf = torch.empty_like(tensor, device='cpu', pin_memory=True,
+                                   memory_format=torch.contiguous_format)
+            return buf.copy_(tensor, non_blocking=True).numpy()
+    else:
+        def transfer(tensor):
+            return tensor.to('cpu', copy=True, memory_format=torch.contiguous_format).numpy()
+    arrays = Snapshot((name, transfer(value)) for name, value in result.items())
+    arrays.panoptic_void = transfer(mask) if mask is not None else None
+    if device.type == 'cuda':
+        torch.cuda.current_stream(device).synchronize()
+    for value in arrays.values(): value.setflags(write=False)
+    if arrays.panoptic_void is not None: arrays.panoptic_void.setflags(write=False)
+    return arrays
 
 
 def load_query_library(path=_LIBRARY):
@@ -92,13 +123,17 @@ def query_snapshot(mapping, instances, voxel_keys, *, cube=None):
             instance_id[rows] = instances.published_ids(winners)
     complete_snapshot(source, instances, keys, halo, ids, state,
                       probability, weight, semantic_known, labels, instance_id)
+    if instances is not None and instances.measured_shape:
+        if getattr(instances, 'n8_surface', True):
+            was_empty = instance_id == 0
+            enhance(source, instances, keys, state, probability, weight, semantic_known, labels, instance_id)
+            protect(was_empty, labels, instance_id)
+        if getattr(instances, 'n8_merge', True):
+            relabel(instance_id, links(instances))
     result = {'voxel_indices': keys, 'occupancy_state': state, 'occupancy_log_odds': odds,
               'occupancy_allocated': allocated, 'geometry_known': known,
               'semantic_probability': probability, 'semantic_weight': weight,
               'semantic_known': semantic_known, 'semantic_label': labels, 'instance_id': instance_id}
-    # A blocking device-to-host copy already owns independent storage, including
-    # for the reusable coordinates. CPU fixtures also need independent copies.
-    arrays = {name: value.to('cpu', copy=True, memory_format=torch.contiguous_format).numpy()
-              for name, value in result.items()}
-    for value in arrays.values(): value.setflags(write=False)
-    return arrays
+    # Preserve the independent semantic output and the occupancy map.
+    mask = panoptic_void(labels, instance_id) if instances is not None else None
+    return _publish(result, mask)

@@ -1,4 +1,6 @@
 * text=auto
+/app/online_instances.py -text
+/deploy/g1/g1_rgbd_adapter.py -text
 *.sh text eol=lf
 /deploy/g1/profile.json text eol=lf
 /native_rolling_adapter/rolling_radius.cu text eol=lf
