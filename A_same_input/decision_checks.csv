@@ -1,0 +1,10 @@
+mode,run,other_mode,other_run,measured,changed_grids
+MAXN,dense_480,MAXN,profile_dense,150,0
+MAXN,dense_480,25W,dense_480,150,0
+MAXN,N8P,MAXN,profile_N8P,150,0
+MAXN,N8P,25W,N8P,150,0
+MAXN,matched_320,MAXN,profile_matched_320,150,0
+MAXN,matched_320,25W,matched_320,150,0
+25W,dense_480,25W,profile_dense,150,0
+25W,N8P,25W,profile_N8P,150,0
+25W,matched_320,25W,profile_matched_320,150,0

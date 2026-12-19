@@ -1,0 +1,20 @@
+N8P_SOURCE_OK 90
+FIELD01_OK 194 packets, 30 warmup, 150 measured, final packet 000216.npz
+N8P_SOURCE_OK 90
+MODELS_OK ['backbone', 'checkpoint']
+N8P_LIBRARY_OK ('aarch64', (8, 7)) 2.3.0 12.2
+PASS coexistence, non-transitive, same-class, weak/appearance/split/space veto, existing vote preservation
+PASS cuda 1008 oracle, donor conflict, free, cleared, missing, class barrier, positive ID
+PASS cuda N8-P chair and bookshelf guard, table fill, N5, read-only cube
+PASS cuda 3 10 wire fields, owned snapshots, independent labels, void encoding, track guard
+G1 map_fields passed 421875 55688656
+Ran 7 tests in 0.115s
+OK
+Ran 18 tests in 6.394s
+OK
+D555_GRID_AND_DEPTH_SCALE_CHECK_OK
+SELF_CHECK_PASS
+nvpmodel_before.log MAXN 0
+mode25_after_switch.log 25W 3
+after_restore.log MAXN 0
+final_mode.log MAXN 0

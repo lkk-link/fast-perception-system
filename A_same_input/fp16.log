@@ -1,0 +1,211 @@
+[MAXN/dense_480]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[MAXN/N8P]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 384x512 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[MAXN/matched_320]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 320x416 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[MAXN/profile_dense]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[MAXN/profile_N8P]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 384x512 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[MAXN/profile_matched_320]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 320x416 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[25W/dense_480]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[25W/N8P]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 384x512 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[25W/matched_320]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 320x416 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[25W/profile_dense]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[25W/profile_N8P]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 384x512 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[25W/profile_matched_320]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 320x416 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+[MAXN/steady]
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+IRSA_FP16_LINEAR blocks.0.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.0.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.21.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.21.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR blocks.23.attn.proj: torch.float16
+IRSA_FP16_LINEAR blocks.23.mlp.fc1: torch.float16
+IRSA_FP16_LINEAR mask_head.0: torch.float16
+IRSA_FP16_LINEAR panoptic_decoder.head: torch.float16
+result.json fp16_linear_hits 480x640 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
+result.json fp16_linear_hits 384x512 blocks.0.attn.proj=1 blocks.0.mlp.fc1=1 blocks.21.attn.proj=1 blocks.21.mlp.fc1=1 blocks.23.attn.proj=1 blocks.23.mlp.fc1=1 mask_head.0=1 panoptic_decoder.head=1
